@@ -1,6 +1,6 @@
 import type { ApiError } from '@src/pages/api/post/[slug]';
 import { getServerAuthSession } from '@src/server/auth';
-import { db } from '@src/server/db';
+import { getDb } from '@src/server/db';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { CommentUpdateSchema } from '@src/components/fragments/Comment';
 import { validateCommentRequest } from '@src/pages/api/post/comment/create';
@@ -24,7 +24,8 @@ async function handleRequest(
   const body = parsedBodyResult.data;
 
   // validate request
-  const isValid = await validateCommentRequest(session, body.id, body.slug);
+  const db = getDb();
+  const isValid = await validateCommentRequest(session, body.id, body.slug, db);
   if (!isValid)
     return res
       .status(403)

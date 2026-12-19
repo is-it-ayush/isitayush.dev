@@ -1,3 +1,9 @@
+### december - 26
+
+- [x] migrate off vercel to cloudflare workers (opennext), keeping docker support
+- [x] pre-generate static og images at build time
+- [x] remove `@vercel/speed-insights` and `@vercel/og`
+
 ### april - 24
 
 - [x] introduce auth

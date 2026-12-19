@@ -160,14 +160,9 @@ export default function Entry({
             images: [
               {
                 url: new URL(
-                  `${url}/api/og?title=${data?.entry?.title}&date=${
-                    data?.entry?.publishedAt
-                      ? format(
-                          parseISO(data?.entry?.publishedAt),
-                          'LLLL d, yyyy',
-                        )
-                      : 'Sometime ago...'
-                  }`,
+                  `${url}/og/${data?.entry?._raw.flattenedPath
+                    .toLowerCase()
+                    .replace(/\s+/g, '-')}.png`,
                 ).href,
                 width: 1200,
                 height: 630,
@@ -372,7 +367,7 @@ export const getStaticPaths = async () => {
 
   return {
     paths,
-    fallback: 'blocking',
+    fallback: false,
   };
 };
 export async function getStaticProps({
@@ -388,7 +383,6 @@ export async function getStaticProps({
     props: {
       data: {
         entry: entry,
-        revalidate: 60 * 60,
       },
     },
   };

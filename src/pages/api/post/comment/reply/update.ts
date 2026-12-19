@@ -1,6 +1,6 @@
 import type { ApiError } from '@src/pages/api/post/[slug]';
 import { getServerAuthSession } from '@src/server/auth';
-import { db } from '@src/server/db';
+import { getDb } from '@src/server/db';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { validateReplyRequest } from './create';
 import { ReplyUpdateSchema } from '@src/components/fragments/Reply';
@@ -24,10 +24,12 @@ async function handleRequest(
   const body = parsedBodyResult.data;
 
   // validate request
+  const db = getDb();
   const isValid = await validateReplyRequest(
     session,
     body.text,
     body.commentId,
+    db,
   );
   if (!isValid)
     return res

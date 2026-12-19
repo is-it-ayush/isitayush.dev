@@ -43,5 +43,11 @@
     "next.config.js",
     ".velite"
   ],
-  "exclude": ["node_modules", ".next", "velite.config.js"]
+  "exclude": [
+    "node_modules",
+    ".next",
+    ".open-next",
+    ".wrangler",
+    "velite.config.js"
+  ]
 }

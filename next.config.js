@@ -8,6 +8,9 @@ if (!process.env.VELITE_STARTED && process.argv.includes('dev')) {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  images: {
+    unoptimized: true,
+  },
   headers: () => {
     return Promise.resolve([
       {

@@ -60,8 +60,6 @@ export async function getStaticProps() {
   await generateRobotsTxt();
 
   return {
-    props: {
-      revalidate: 60 * 60 * 6,
-    },
+    props: {},
   };
 }

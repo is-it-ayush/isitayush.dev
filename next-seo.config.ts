@@ -22,7 +22,7 @@ const seo: SeoProps = {
     siteName: 'Ayush Gupta',
     images: [
       {
-        url: `${url}/api/og`,
+        url: `${url}/og/default.png`,
         width: 1200,
         height: 630,
         alt: "This is me. I mean it's not me but I could'nt find a better logo.",
