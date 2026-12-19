@@ -8,6 +8,7 @@ import type { GetServerSidePropsContext } from 'next';
 import { getServerAuthSession } from '@src/server/auth';
 import { NextSeo } from '@src/components/Seo';
 import { useI18n } from '@src/i18n';
+import { sanitizeCallbackUrl } from '@src/lib/apiSecurity';
 
 const providerIcon: Record<string, ReactNode> = {
   github: <Github className="w-6 h-6" />,
@@ -43,11 +44,11 @@ const SignIn = () => {
   }, []);
 
   async function handleSignInFromProvider(provider: string) {
-    let callbackUrl = params.get('callbackUrl') ?? '';
+    let callbackUrl = sanitizeCallbackUrl(params.get('callbackUrl'));
     if (callbackUrl.includes('?')) {
-      callbackUrl += `&s=1&p=${provider}`;
+      callbackUrl += `&s=1&p=${encodeURIComponent(provider)}`;
     } else {
-      callbackUrl += `?s=1&p=${provider}`;
+      callbackUrl += `?s=1&p=${encodeURIComponent(provider)}`;
     }
     await signIn(provider, {
       callbackUrl: callbackUrl,
@@ -55,21 +56,21 @@ const SignIn = () => {
   }
 
   return (
-    <Page>
+    <Page className="mx-auto flex w-full max-w-md flex-1 items-center justify-center px-6 pb-12 pt-16">
       <NextSeo title={t.seo.signinTitle} noindex />
-      <div className="flex flex-row items-center justify-center gap-6 h-full">
-        <span className="text-4xl font-medium">{t.auth.signinHeading}</span>
-        <span className="bg-black/95 dark:bg-white/95 h-16 w-1" />
-        <div className="flex flex-row gap-4">
+      <div className="flex w-full items-center justify-between gap-6 border-y border-[var(--strong)] py-8">
+        <h1 className="font-sans text-3xl font-bold tracking-normal text-[var(--fg)]">
+          {t.auth.signinHeading}
+        </h1>
+        <div className="flex flex-row gap-3">
           {Object.values(providers ?? {}).map((provider) => (
             <Button
               tooltip={t.auth.signInWith.replace('{provider}', provider.name)}
               key={provider.id}
               onClick={() => handleSignInFromProvider(provider.id)}
+              className="cursor-pointer border border-[var(--line)] p-3 text-[var(--fg)] transition-colors hover:border-[var(--spot-text)] hover:text-[var(--spot-text)]"
             >
-              <div className="flex items-center gap-2 p-4">
-                {providerIcon[provider.id]}
-              </div>
+              {providerIcon[provider.id]}
             </Button>
           ))}
         </div>
@@ -81,20 +82,27 @@ const SignIn = () => {
 // handle signed in state & error state on server
 export async function getServerSideProps(context: GetServerSidePropsContext) {
   const session = await getServerAuthSession(context);
-  // if there is a session, redirect to callbackUrl or root page
+  // if there is a session, redirect to safe relative callbackUrl or root page
   if (session) {
     return {
       redirect: {
-        destination: context.query?.callbackUrl ?? '/',
+        destination: sanitizeCallbackUrl(context.query?.callbackUrl),
         permanent: false,
       },
     };
   }
-  // if there is an error, redirect to 500 page with error message
+  // if there is an error, redirect to 500 page with allowlisted error key
   if (context.query?.error) {
+    const rawKey = Array.isArray(context.query.error)
+      ? context.query.error[0]
+      : context.query.error;
+    const errorKey =
+      rawKey && Object.prototype.hasOwnProperty.call(errorCodeMap, rawKey)
+        ? rawKey
+        : 'Callback';
     return {
       redirect: {
-        destination: `/500?error=${errorCodeMap[context.query.error.toString()]}`,
+        destination: `/500?error=${encodeURIComponent(errorKey)}`,
         permanent: false,
       },
     };

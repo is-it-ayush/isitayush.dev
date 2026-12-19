@@ -19,7 +19,11 @@ const nextConfig = {
   headers: () => {
     return Promise.resolve([
       {
-        source: '/(.*)',
+        source: '/',
+        headers: securityHeaders,
+      },
+      {
+        source: '/:path*',
         headers: securityHeaders,
       },
       {
@@ -54,8 +58,12 @@ const ContentSecurityPolicy = `
     style-src 'self' 'unsafe-inline';
     img-src * blob: data:;
     media-src 'none';
-    connect-src *;
+    connect-src 'self' https://cloudflareinsights.com https://static.cloudflareinsights.com;
     font-src 'self';
+    base-uri 'self';
+    object-src 'none';
+    frame-ancestors 'none';
+    form-action 'self';
 `;
 
 const securityHeaders = [
@@ -93,6 +101,11 @@ const securityHeaders = [
   {
     key: 'Permissions-Policy',
     value: 'camera=(), microphone=(), geolocation=()',
+  },
+  // https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cross-Origin-Opener-Policy
+  {
+    key: 'Cross-Origin-Opener-Policy',
+    value: 'same-origin',
   },
 ];
 

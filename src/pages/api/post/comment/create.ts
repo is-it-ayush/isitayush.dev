@@ -1,14 +1,22 @@
-import { CreateCommentSchema } from '@src/pages/blog/[slug]';
+import { enforcePostAndOrigin, isKnownPostSlug } from '@src/lib/apiSecurity';
 import { getServerAuthSession } from '@src/server/auth';
 import { type DbClient, getDb } from '@src/server/db';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import type { Session } from 'next-auth';
 import type { ApiError } from '@src/pages/api/post/[slug]';
+import { z } from 'zod';
+
+const CreateCommentBodySchema = z.object({
+  comment: z.string().min(1, 'Comment should be at least 1 character long.'),
+  slug: z.string().min(1, 'Slug should be at least 1 character long.'),
+});
 
 async function handleRequest(
   req: NextApiRequest,
   res: NextApiResponse<ApiError<boolean>>,
 ) {
+  if (!enforcePostAndOrigin(req, res)) return;
+
   // validate auth
   const session = await getServerAuthSession({ req: req, res: res });
   if (!session)
@@ -17,20 +25,21 @@ async function handleRequest(
       .send({ error: "You're not authorized to perform the action." });
 
   // validate body
-  const parsedBodyResult = CreateCommentSchema.safeParse(req.body);
+  const parsedBodyResult = CreateCommentBodySchema.safeParse(req.body);
   if (!parsedBodyResult.success) {
     return res.status(400).send({ error: 'The request body is invalid.' });
   }
   const body = parsedBodyResult.data;
+  const trimmed = body.comment.trim();
+  if (trimmed.length < 2 || trimmed.length > 4000) {
+    return res
+      .status(400)
+      .send({ error: 'Comment must be between 2 and 4000 characters.' });
+  }
 
   // validate request
   const db = getDb();
-  const isValid = await validateCommentRequest(
-    session,
-    body.comment,
-    body.slug,
-    db,
-  );
+  const isValid = await validateCommentRequest(session, trimmed, body.slug, db);
   if (!isValid)
     return res
       .status(403)
@@ -39,7 +48,7 @@ async function handleRequest(
   // create comment
   const createRes = await db.comment.create({
     data: {
-      text: body.comment,
+      text: trimmed,
       userId: session.user.id,
       postId: body.slug,
     },
@@ -59,6 +68,7 @@ export async function validateCommentRequest(
   slug: string,
   db: DbClient = getDb(),
 ): Promise<boolean> {
+  if (!isKnownPostSlug(slug)) return false;
   if (comment.length > 4000) return false; // comment too long
   if (comment.length < 1) return false; // comment too short
   const post = await db.post.findUnique({ where: { slug: slug } }); // post exists

@@ -1,3 +1,4 @@
+import { enforcePostAndOrigin } from '@src/lib/apiSecurity';
 import type { ApiError } from '@src/pages/api/post/[slug]';
 import { getServerAuthSession } from '@src/server/auth';
 import { getDb } from '@src/server/db';
@@ -9,6 +10,8 @@ async function handleRequest(
   req: NextApiRequest,
   res: NextApiResponse<ApiError<boolean>>,
 ) {
+  if (!enforcePostAndOrigin(req, res)) return;
+
   // validate auth
   const session = await getServerAuthSession({ req: req, res: res });
   if (!session)
@@ -31,12 +34,19 @@ async function handleRequest(
       .status(403)
       .send({ error: 'The request is forbidden due to unmet precondition.' });
 
-  // delete comment
-  const deleteRes = await db.comment.delete({ where: { id: body.id } });
-  if (!deleteRes)
+  // enforce ownership and matching post slug
+  const existing = await db.comment.findUnique({ where: { id: body.id } });
+  if (!existing || existing.postId !== body.slug) {
+    return res.status(404).send({ error: 'Comment not found.' });
+  }
+  if (existing.userId !== session.user.id) {
     return res
-      .status(500)
-      .send({ error: 'An error occurred while deleting the comment.' });
+      .status(403)
+      .send({ error: "You're not authorized to delete this comment." });
+  }
+
+  // delete comment
+  await db.comment.delete({ where: { id: body.id } });
 
   return res.status(200).send({ data: true });
 }
