@@ -42,7 +42,7 @@ const INDIAN_REGION_LOCALE: Record<string, Locale> = {
 };
 
 const BOT_UA_PATTERN =
-  /bot|crawl|spider|slurp|facebookexternalhit|twitterbot|linkedinbot|whatsapp|telegrambot|discordbot|bingpreview|googleother/i;
+  /bot|crawl|spider|slurp|facebookexternalhit|facebot|twitterbot|linkedinbot|whatsapp|telegram|discord|slack|skypeuripreview|applebot|pinterest|mastodon|misskey|bluesky|cardyb|signal|vkshare|embedly|reddit|iframely|opengraph|metatags|meta-externalagent|bingpreview|googleother|duckduckgo|yandex|baidu|curl|wget|httpie|postman|undici|axios|python-requests|go-http-client|node-fetch/i;
 
 export function detectLocaleFromRegion(
   country?: string | null,

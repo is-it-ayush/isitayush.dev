@@ -43,6 +43,15 @@ function isValidLocale(value?: string): value is Locale {
 }
 
 export function middleware(request: NextRequest) {
+  const host = request.headers.get('host')?.toLowerCase();
+  if (host === 'www.isitayush.dev') {
+    const target = new URL(
+      `${request.nextUrl.pathname}${request.nextUrl.search}`,
+      'https://isitayush.dev',
+    );
+    return NextResponse.redirect(target, 301);
+  }
+
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return NextResponse.next();
   }

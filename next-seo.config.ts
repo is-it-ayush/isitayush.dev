@@ -1,8 +1,12 @@
 import type { SeoProps } from '@src/components/Seo';
 
+const rawHost = (process.env.NEXT_PUBLIC_URL || 'isitayush.dev')
+  .replace(/^https?:\/\//, '')
+  .replace(/\/+$/, '');
+
 export const url =
   process.env.NODE_ENV === 'production'
-    ? `https://${process.env.NEXT_PUBLIC_URL || 'www.isitayush.dev'}`
+    ? `https://${rawHost}`
     : 'http://localhost:3000';
 
 const seo: SeoProps = {
