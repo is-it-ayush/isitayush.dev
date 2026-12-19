@@ -7,22 +7,27 @@ export const Error = () => {
   const router = useRouter();
   const { t } = useI18n();
   return (
-    <div className="flex flex-col items-center justify-center h-screen w-screen text-center gap-4 max-w-lg">
+    <main
+      id="main-content"
+      className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center gap-4 px-6 pb-16 pt-20 text-center"
+    >
       <NextSeo title={t.seo.notFoundTitle} noindex />
-      <span className="text-4xl font-medium text-red-800 dark:text-red-100">
+      <h1 className="font-sans text-3xl font-bold tracking-normal text-[var(--spot-text)]">
         {t.errors.notFoundHeading}
-      </span>
-      <span className="text-sm font-light">{t.errors.notFoundBody}</span>
+      </h1>
+      <p className="font-sans text-sm tracking-normal text-[var(--muted)]">
+        {t.errors.notFoundBody}
+      </p>
       <Button
         tooltip={t.errors.goHome}
         onClick={() => {
           router.push('/');
         }}
-        className="text-sm font-light underline"
+        className="cursor-pointer border-b border-[var(--line)] pb-0.5 font-sans text-xs tracking-normal text-[var(--fg)] transition-colors hover:border-[var(--spot-text)] hover:text-[var(--spot-text)]"
       >
         {t.errors.goHome}
       </Button>
-    </div>
+    </main>
   );
 };
 

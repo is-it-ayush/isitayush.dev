@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Moon, Sun } from 'lucide-react';
 import { Button } from '@src/components/ui/Button';
 import type { Theme } from '@src/lib/useApplicationState';
 import { useApplicationState } from '@src/lib/useApplicationState';
@@ -26,7 +27,11 @@ function applyThemeToDocument(theme: Theme) {
   root.style.colorScheme = theme;
 }
 
-export const ThemeButton = () => {
+export const ThemeButton = ({
+  variant = 'rail',
+}: {
+  variant?: 'rail' | 'text';
+}) => {
   const [appState, setAppState] = useApplicationState();
   const { t } = useI18n();
 
@@ -96,11 +101,23 @@ export const ThemeButton = () => {
           : t.theme.toggle
       }
       onClick={toggleTheme}
+      className={
+        variant === 'rail'
+          ? 'flex h-7 w-7 cursor-pointer items-center justify-center border border-transparent text-[var(--muted)] transition-colors hover:border-[var(--line)] hover:text-[var(--fg)]'
+          : 'cursor-pointer border-b border-transparent pb-0.5 font-sans text-xs tracking-normal text-[var(--muted)] transition-colors hover:border-[var(--spot-text)] hover:text-[var(--fg)]'
+      }
     >
-      <span className="text-sm font-light dark:hidden">{t.theme.dark}</span>
-      <span className="hidden text-sm font-light dark:inline">
-        {t.theme.light}
-      </span>
+      {variant === 'rail' ? (
+        <>
+          <Moon size={14} className="dark:hidden" aria-hidden="true" />
+          <Sun size={14} className="hidden dark:block" aria-hidden="true" />
+        </>
+      ) : (
+        <>
+          <span className="dark:hidden">{t.theme.dark}</span>
+          <span className="hidden dark:inline">{t.theme.light}</span>
+        </>
+      )}
     </Button>
   );
 };

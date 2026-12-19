@@ -1,8 +1,15 @@
-import { useContext, useState, createContext } from 'react';
+import { useContext, useEffect, useState, createContext } from 'react';
+import {
+  DEFAULT_PIGMENT,
+  applyPigmentAttribute,
+  type Pigment,
+} from './pigments';
 
 export type Theme = 'dark' | 'light';
 export type ApplicationState = {
   theme?: Theme;
+  pigment: Pigment;
+  manualPigment: boolean;
 };
 type ApplicationStateContext = [
   ApplicationState,
@@ -20,7 +27,14 @@ export const ApplicationStateProvider = ({
   children,
 }: ApplicationStateProviderProps) => {
   // state holder
-  const [appState, setAppState] = useState<ApplicationState>({});
+  const [appState, setAppState] = useState<ApplicationState>({
+    pigment: DEFAULT_PIGMENT,
+    manualPigment: false,
+  });
+
+  useEffect(() => {
+    applyPigmentAttribute(appState.pigment);
+  }, [appState.pigment]);
 
   // partial state setter
   function updateAppState(updatedState: Partial<ApplicationState>): void {

@@ -11,7 +11,11 @@ const themeInitScript = `(function(){try{var t=localStorage.getItem('theme');var
 
 export default function Document(props: DocumentProps) {
   return (
-    <Html lang={props.locale ?? 'en'} suppressHydrationWarning>
+    <Html
+      lang={props.locale ?? 'en'}
+      data-pigment="crimson"
+      suppressHydrationWarning
+    >
       <Head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </Head>

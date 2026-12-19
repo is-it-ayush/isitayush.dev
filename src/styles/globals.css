@@ -5,7 +5,15 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@theme {
+@theme inline {
+  --font-sans:
+    var(--font-poppins), var(--font-devanagari), 'Noto Sans Devanagari',
+    'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu',
+    'Noto Sans Gujarati', 'Noto Sans Kannada', 'Noto Sans Malayalam',
+    'Noto Sans Gurmukhi', system-ui, -apple-system, sans-serif;
+  --font-mono:
+    var(--font-space-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+
   --animate-gradient_animation: gradient-move 5s ease infinite;
   --animate-indeterminate: indeterminate 1s ease-in-out infinite;
 
@@ -31,32 +39,139 @@
   }
 }
 
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
 @layer base {
+  :root,
   html {
-    background-color: #e8e8e8;
-    color: #000;
+    --bg: #f8f8f6;
+    --fg: #0d0d0d;
+    --muted: #595956;
+    --line: rgba(13, 13, 13, 0.14);
+    --strong: rgba(13, 13, 13, 0.28);
+    --code-bg: #f5f5f3;
+
+    --spot: #c41920;
+    --spot-ink: #f8f8f6;
+    --spot-text: #c41920;
+    --spot-line: rgba(248, 248, 246, 0.34);
+
+    background-color: var(--bg);
+    color: var(--fg);
     color-scheme: light;
   }
 
   html.dark {
-    background-color: #000;
-    color: #fff;
+    --bg: #080808;
+    --fg: #f4f4f1;
+    --muted: #a3a39e;
+    --line: rgba(244, 244, 241, 0.16);
+    --strong: rgba(244, 244, 241, 0.32);
+    --code-bg: #111111;
+
+    --spot: #c41920;
+    --spot-ink: #f8f8f6;
+    --spot-text: #f04b52;
+    --spot-line: rgba(248, 248, 246, 0.32);
+
+    background-color: var(--bg);
+    color: var(--fg);
     color-scheme: dark;
   }
 
   @media (prefers-color-scheme: dark) {
     html:not(.light) {
-      background-color: #000;
-      color: #fff;
+      --bg: #080808;
+      --fg: #f4f4f1;
+      --muted: #a3a39e;
+      --line: rgba(244, 244, 241, 0.16);
+      --strong: rgba(244, 244, 241, 0.32);
+
+      --spot: #c41920;
+      --spot-ink: #f8f8f6;
+      --spot-text: #f04b52;
+      --spot-line: rgba(248, 248, 246, 0.32);
+
+      background-color: var(--bg);
+      color: var(--fg);
       color-scheme: dark;
+    }
+  }
+
+  /* Pigment spot tokens (light) */
+  html[data-pigment='sage'] {
+    --spot: #2e6f40;
+    --spot-ink: #f8f8f6;
+    --spot-text: #2e6f40;
+    --spot-line: rgba(248, 248, 246, 0.34);
+  }
+  html[data-pigment='crimson'] {
+    --spot: #c41920;
+    --spot-ink: #f8f8f6;
+    --spot-text: #c41920;
+    --spot-line: rgba(248, 248, 246, 0.34);
+  }
+  html[data-pigment='sulfur'] {
+    --spot: #e2dc52;
+    --spot-ink: #080808;
+    --spot-text: #6b6000;
+    --spot-line: rgba(8, 8, 8, 0.28);
+  }
+  html[data-pigment='cobalt'] {
+    --spot: #1d4ed8;
+    --spot-ink: #f8f8f6;
+    --spot-text: #1d4ed8;
+    --spot-line: rgba(248, 248, 246, 0.32);
+  }
+
+  /* Pigment spot tokens (dark) */
+  html.dark[data-pigment='sage'] {
+    --spot: #cfefa0;
+    --spot-ink: #080808;
+    --spot-text: #cfefa0;
+    --spot-line: rgba(8, 8, 8, 0.28);
+  }
+  html.dark[data-pigment='crimson'] {
+    --spot: #c41920;
+    --spot-ink: #f8f8f6;
+    --spot-text: #f04b52;
+    --spot-line: rgba(248, 248, 246, 0.32);
+  }
+  html.dark[data-pigment='sulfur'] {
+    --spot: #e2dc52;
+    --spot-ink: #080808;
+    --spot-text: #e2dc52;
+    --spot-line: rgba(8, 8, 8, 0.28);
+  }
+  html.dark[data-pigment='cobalt'] {
+    --spot: #5b8cff;
+    --spot-ink: #080808;
+    --spot-text: #5b8cff;
+    --spot-line: rgba(8, 8, 8, 0.28);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html:not(.light)[data-pigment='sage'] {
+      --spot: #cfefa0;
+      --spot-ink: #080808;
+      --spot-text: #cfefa0;
+      --spot-line: rgba(8, 8, 8, 0.28);
+    }
+    html:not(.light)[data-pigment='crimson'] {
+      --spot: #c41920;
+      --spot-ink: #f8f8f6;
+      --spot-text: #f04b52;
+      --spot-line: rgba(248, 248, 246, 0.32);
+    }
+    html:not(.light)[data-pigment='sulfur'] {
+      --spot: #e2dc52;
+      --spot-ink: #080808;
+      --spot-text: #e2dc52;
+      --spot-line: rgba(8, 8, 8, 0.28);
+    }
+    html:not(.light)[data-pigment='cobalt'] {
+      --spot: #5b8cff;
+      --spot-ink: #080808;
+      --spot-text: #5b8cff;
+      --spot-line: rgba(8, 8, 8, 0.28);
     }
   }
 
@@ -65,60 +180,160 @@
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
+    border-color: var(--line);
   }
+
+  body {
+    background-color: var(--bg);
+    color: var(--fg);
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+@utility vertical-rl {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
+/* Prefer Noto Sans Devanagari ahead of Poppins on Devanagari locales so ०१२३४५६७८९ render authentically */
+html[lang='hi'] .font-sans,
+html[lang='mr'] .font-sans {
+  font-family:
+    var(--font-devanagari),
+    var(--font-poppins),
+    'Noto Sans Devanagari',
+    system-ui,
+    -apple-system,
+    sans-serif;
 }
 
 /** https://web.dev/add-touch-to-your-site/#suppressing-default-browser-styles */
 * {
   -webkit-tap-highlight-color: transparent;
-  outline: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--spot-text);
+  outline-offset: 2px;
 }
 
 /* <article><pre /></article> */
 .prose pre {
-  @apply border-2 border-black/5 dark:border-white/5 rounded-none;
+  @apply rounded-none;
 }
 
 .prose pre,
 .prose pre * {
-  @apply text-(--shiki-light) bg-(--shiki-light-bg) dark:text-(--shiki-dark) dark:bg-(--shiki-dark-bg);
+  @apply text-(--shiki-light) dark:text-(--shiki-dark);
+  background-color: transparent;
 }
 
-/* <article>{NOT 'pre' OR 'pre *' OR 'code' OR 'CODE *' OR 'P.SPAN'}</article> */
+.prose pre code {
+  display: grid;
+  font-family: var(--font-mono);
+}
+
+.prose pre .line--highlighted {
+  border-left: 2px solid var(--spot-text);
+  padding-left: 0.75rem;
+  margin-left: -0.75rem;
+  background-color: var(--line);
+}
+
 .prose *:not(pre, pre *, code, code *, p > span, [class*='not-prose'] *) {
-  @apply text-black dark:text-white my-2.5 mx-0;
+  color: var(--fg);
 }
 
-/* `` */
+.prose h2,
+.prose h3,
+.prose h4 {
+  position: relative;
+  scroll-margin-top: 4.5rem;
+  letter-spacing: 0;
+}
+
+.prose h2 {
+  margin-top: 2.25rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.prose h3 {
+  margin-top: 1.75rem;
+  margin-bottom: 0.5rem;
+}
+
 .prose code:not(pre code) {
-  @apply text-gray-900 dark:text-white/80 px-1 bg-black/5 dark:bg-white/5 rounded-xs;
+  color: var(--fg);
+  background-color: var(--code-bg);
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  @apply px-1.5 py-0.5 rounded-none text-[0.85em];
 }
 
-/* <p className="not-prose"><span /></p> */
 p:where([class*='not-prose']) > span {
-  @apply text-gray-800 dark:text-gray-300;
+  color: var(--muted);
 }
 
 .prose a {
-  @apply decoration-gray-400 dark:decoration-gray-600 underline-offset-2 decoration-[0.1em];
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: var(--strong);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.prose a:hover {
+  color: var(--spot-text);
+  text-decoration-color: var(--spot-text);
+}
+
+.prose .anchor {
+  position: absolute;
+  left: -1.1rem;
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 150ms ease;
 }
 
 .prose .anchor:after {
-  @apply text-black dark:text-white;
+  color: var(--spot-text);
   content: '#';
 }
 
 .prose *:hover > .anchor {
-  @apply visible;
+  opacity: 1;
 }
 
 .prose blockquote {
-  @apply border-black/5 dark:border-white/5 dark:bg-black/5;
+  border-left: 2px solid var(--spot-text);
+  background-color: var(--code-bg);
+  padding: 0.75rem 1rem;
+  margin: 1.5rem 0;
 }
 
 .prose blockquote p {
-  @apply font-extralight not-italic text-black dark:text-white;
+  color: var(--muted);
+  margin: 0;
+  @apply font-light not-italic;
+}
+
+.prose hr {
+  border-color: var(--line);
+  margin: 2rem 0;
+}
+
+.prose ul,
+.prose ol {
+  margin: 1rem 0;
+  padding-left: 1.4rem;
+}
+
+.prose li::marker {
+  color: var(--spot-text);
 }
 
 .prose :where(code)::before,
@@ -130,22 +345,56 @@ p:where([class*='not-prose']) > span {
 
 table {
   display: block;
-  max-width: fit-content;
+  width: 100%;
+  max-width: 100%;
   overflow-x: auto;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+  font-size: 0.875rem;
+}
+
+.prose th,
+.prose td {
+  border: 1px solid var(--line);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
   white-space: nowrap;
+}
+
+.prose th {
+  background-color: var(--code-bg);
+  font-weight: 600;
 }
 
 .prose .callout > p {
   margin: 0 !important;
 }
 
-pre::-webkit-scrollbar {
-  display: none;
+.code-scroll,
+pre {
+  scrollbar-width: thin;
+  scrollbar-color: var(--strong) transparent;
 }
 
-pre {
-  -ms-overflow-style: none; /* IE and Edge */
-  scrollbar-width: none; /* Firefox */
+.code-scroll::-webkit-scrollbar,
+pre::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+
+.code-scroll::-webkit-scrollbar-track,
+pre::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.code-scroll::-webkit-scrollbar-thumb,
+pre::-webkit-scrollbar-thumb {
+  background-color: var(--strong);
+}
+
+.code-scroll::-webkit-scrollbar-thumb:hover,
+pre::-webkit-scrollbar-thumb:hover {
+  background-color: var(--muted);
 }
 
 /* Remove Safari input shadow on mobile */
@@ -157,10 +406,19 @@ input[type='email'] {
 }
 
 .prose img {
-  /* Don't apply styles to next/image */
   @apply m-0;
 }
 
 .prose p {
-  @apply font-light;
+  @apply font-light leading-7;
+}
+
+html[data-grid='1'] main,
+html[data-grid='1'] section,
+html[data-grid='1'] article,
+html[data-grid='1'] aside,
+html[data-grid='1'] nav,
+html[data-grid='1'] footer {
+  outline: 1px dashed var(--spot-text);
+  outline-offset: -1px;
 }
