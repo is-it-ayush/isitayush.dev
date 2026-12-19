@@ -7,7 +7,6 @@ import { DefaultSeo } from '@src/components/Seo';
 import type { AppProps } from 'next/app';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import Script from 'next/script';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { SessionProvider } from 'next-auth/react';
@@ -140,14 +139,6 @@ export default function App({ Component, pageProps }: AppProps) {
             />
             <meta name="theme-color" content="#000000" />
           </Head>
-          {process.env.NODE_ENV === 'production' && (
-            <Script
-              src="https://analytics.umami.is/script.js"
-              data-website-id={process.env.NEXT_PUBLIC_UMAMI_ID}
-              async
-              defer
-            />
-          )}
           <DefaultSeo {...seo} />
           <main
             className={`relative flex min-h-screen ${font.className} w-full justify-center p-10 bg-[#E8E8E8] dark:bg-black dark:text-white`}

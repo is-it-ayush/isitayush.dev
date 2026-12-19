@@ -1,68 +1,30 @@
 ---
 title: pay less for internet on private aws subnet.
 publishedAt: 2025-02-13
-summary: A trick to save some money on private instances on AWS.
+summary: a trick to save some money on private instances on aws.
 tags:
   - aws
   - nat
   - network
 ---
 
-i've only started giving a damn about aws since 2024
-but i'm gonna be honest it's pricey for small and
-medium sized business. how to get the best value out in
-limited money? well i've got a trick for u i learnt
-in my dumb experimentations last year.
+aws is pricey for small and medium teams. here's a trick i picked up while messing around with it last year.
 
 ### problem.
 
-suppose i have an aws vpc cidr block of `10.0.0.0/16`.
-i then carve out 2 subnets from it i.e. `10.0.0.0/24` for
-my public instances and `10.16.0.0/24` for my private
-instances.
+say you have a vpc (`10.0.0.0/16`) with a public subnet (`10.0.0.0/24`) and a private subnet (`10.16.0.0/24`). public instances get a public ip and reach the internet; private instances are **air-gapped** by default.
 
-all instances on public subnet get assigned
-a public ip and thus are accessible from the internet &
-can access the internet. this is **in contrast** to all
-instances on private subnet which in their default state
-are **air-gapped** i.e. you can neither access these
-instances from the internet nor access the internet
-from these instances.
-
-well how do you solve this? the costly aws solution is
-to deploy a _managed NAT gateway_ which costs ~
-**41 USD/month** or ~ **492 USD/year** in `ap-south-1`
-region.
+aws's default fix is a _managed nat gateway_, which runs ~**41 usd/month** (~**492 usd/year**) in `ap-south-1`.
 
 ### solution.
 
-well i would like to save money so here's the trick.
-a project called [fck-nat](https://fck-nat.dev/)
-creates a proxy instance (a `t4g.nano`) for traffic
-directed towards the internet from your private
-instances. this is a uni-directional channel or in
-network terms a NAT. [here's how you can deploy this
-project in your VPC](https://fck-nat.dev/stable/deploying/#manual-web-console).
-this documentation also has terraform & cloudformation
-instructions.
+use [fck-nat](https://fck-nat.dev/) — it runs a tiny `t4g.nano` proxy instance for outbound traffic from your private subnet. [manual web console guide here](https://fck-nat.dev/stable/deploying/#manual-web-console) (also covers terraform & cloudformation).
 
-> i really recommend the manual deployment so you
-> can understand how the traffic flow works beyond
-> my explanation above.
+> try the manual setup once so you actually see how the traffic flows.
 
-the `t4g.nano` instance costs ~ **1 USD/month** or
-**12 USD/year**. compare this to your previous costs of
-~ 492 USD/year from _managed NAT gateway_. you save ~
-**480 USD/year** or about **97.5% savings**. yipeeeee!!
+a `t4g.nano` costs ~**1 usd/month** (~**12 usd/year**). that's ~**480 usd/year** saved (~**97.5%**). yipeeeee!!
 
 ### bonus tips.
 
-1. you can deploy multiple fck-nat instances
-   on different availability zones to create a highly
-   available outbound infra for your private instances.
-   i haven't experiemented with it but it should be
-   possible.
-2. you can also use fck-nat instances as a bastion
-   host to connect to instance on private subnet from
-   your computer at home/office. i've tried it, it
-   works flawlessly.
+1. run multiple fck-nat instances across availability zones for high availability (haven't experimented with it yet, but it should work).
+2. you can also use it as a bastion host to reach private instances from your laptop — works flawlessly.
