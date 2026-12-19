@@ -27,7 +27,7 @@ const seo: SeoProps = {
         url: `${url}/og/default.png`,
         width: 1200,
         height: 630,
-        alt: "This is me. I mean it's not me but I could'nt find a better logo.",
+        alt: 'Ayush Gupta — systems, infra, software & hardware',
       },
     ],
   },

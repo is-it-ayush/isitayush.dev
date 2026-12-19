@@ -21,6 +21,7 @@ export type SeoProps = {
   openGraph?: {
     type?: string;
     locale?: string;
+    alternateLocales?: string[];
     url?: string;
     siteName?: string;
     title?: string;
@@ -132,6 +133,13 @@ const Seo = ({
               content={openGraph.locale}
             />
           )}
+          {openGraph.alternateLocales?.map((altLocale) => (
+            <meta
+              key={`og:locale:alternate:${altLocale}`}
+              property="og:locale:alternate"
+              content={altLocale}
+            />
+          ))}
           {openGraph.url && (
             <meta key="og:url" property="og:url" content={openGraph.url} />
           )}
@@ -197,7 +205,9 @@ const Seo = ({
         <script
           key={`jsonld:${i}`}
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(schema).replace(/</g, '\\u003c'),
+          }}
         />
       ))}
     </Head>
