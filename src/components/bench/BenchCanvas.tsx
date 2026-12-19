@@ -1202,12 +1202,60 @@ export function BenchCanvas({
       sim.f0 = Math.min(5.0, Math.max(0.5, 0.5 + (1 - ny) * 4.5));
     };
 
+    let activePointerId: number | null = null;
+    let lastTapTs = 0;
+    let lastTapX = 0;
+    let lastTapY = 0;
+
+    const triggerResetOrSwap = () => {
+      if (modeRef.current === 'magnetic') {
+        sim.wires = [
+          { x: 0.35, y: 0.46, i: 1 },
+          { x: 0.65, y: 0.52, i: -1 },
+        ];
+      } else if (modeRef.current === 'june') {
+        sim.juneIdx = (sim.juneIdx + 1) % JUNE_PHOTOS.length;
+        sim.pulse = 1.0;
+      } else if (modeRef.current === 'automata') {
+        const hists = initGol(sim.gol, sim.trail);
+        sim.popHist = hists.popHist;
+        sim.birthHist = hists.birthHist;
+        sim.deathHist = hists.deathHist;
+        sim.gen = 0;
+      }
+      if (reducedMotion) drawFrame(performance.now());
+    };
+
     const onPointerDown = (e: PointerEvent) => {
       if ((e.target as HTMLElement).closest('[data-bench-modes]')) return;
+      if (activePointerId !== null && activePointerId !== e.pointerId) return;
+      activePointerId = e.pointerId;
       sim.drag = true;
+      if (e.pointerType !== 'mouse') {
+        try {
+          plate.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore if capture is unavailable
+        }
+      }
       const r = plate.getBoundingClientRect();
       sim.px = Math.min(0.98, Math.max(0.02, (e.clientX - r.left) / r.width));
       sim.py = Math.min(0.98, Math.max(0.02, (e.clientY - r.top) / r.height));
+
+      // Detect double-tap on touch/pen since dblclick is inconsistent on mobile browsers.
+      if (e.pointerType !== 'mouse') {
+        const now = performance.now();
+        const dist = Math.hypot(e.clientX - lastTapX, e.clientY - lastTapY);
+        if (now - lastTapTs < 320 && dist < 36) {
+          lastTapTs = 0;
+          triggerResetOrSwap();
+          return;
+        }
+        lastTapTs = now;
+        lastTapX = e.clientX;
+        lastTapY = e.clientY;
+      }
+
       if (modeRef.current === 'automata') paintGol(e);
       else if (modeRef.current === 'rlc') setRlc(sim.px, sim.py);
       else if (modeRef.current === 'bench') sim.pulse = 1.0;
@@ -1229,6 +1277,7 @@ export function BenchCanvas({
     };
 
     const onPointerMove = (e: PointerEvent) => {
+      if (activePointerId !== null && activePointerId !== e.pointerId) return;
       const r = plate.getBoundingClientRect();
       sim.px = Math.min(0.98, Math.max(0.02, (e.clientX - r.left) / r.width));
       sim.py = Math.min(0.98, Math.max(0.02, (e.clientY - r.top) / r.height));
@@ -1237,28 +1286,24 @@ export function BenchCanvas({
       if (reducedMotion) drawFrame(performance.now());
     };
 
-    const onPointerUp = () => {
+    const onPointerUp = (e: PointerEvent) => {
+      if (activePointerId !== null && activePointerId !== e.pointerId) return;
+      if (activePointerId !== null) {
+        try {
+          if (plate.hasPointerCapture(activePointerId)) {
+            plate.releasePointerCapture(activePointerId);
+          }
+        } catch {
+          // ignore if capture was already released
+        }
+      }
+      activePointerId = null;
       sim.drag = false;
     };
 
     const onDoubleClick = (e: MouseEvent) => {
       if ((e.target as HTMLElement).closest('[data-bench-modes]')) return;
-      if (modeRef.current === 'magnetic') {
-        sim.wires = [
-          { x: 0.35, y: 0.46, i: 1 },
-          { x: 0.65, y: 0.52, i: -1 },
-        ];
-      } else if (modeRef.current === 'june') {
-        sim.juneIdx = (sim.juneIdx + 1) % JUNE_PHOTOS.length;
-        sim.pulse = 1.0;
-      } else if (modeRef.current === 'automata') {
-        const hists = initGol(sim.gol, sim.trail);
-        sim.popHist = hists.popHist;
-        sim.birthHist = hists.birthHist;
-        sim.deathHist = hists.deathHist;
-        sim.gen = 0;
-      }
-      if (reducedMotion) drawFrame(performance.now());
+      triggerResetOrSwap();
     };
 
     let rafId = 0;
@@ -1292,6 +1337,7 @@ export function BenchCanvas({
     plate.addEventListener('pointermove', onPointerMove);
     plate.addEventListener('dblclick', onDoubleClick);
     window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
 
     drawFrame(performance.now());
     if (!reducedMotion) {
@@ -1310,6 +1356,7 @@ export function BenchCanvas({
       plate.removeEventListener('pointermove', onPointerMove);
       plate.removeEventListener('dblclick', onDoubleClick);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
       renderOnceRef.current = null;
     };
   }, []);
@@ -1327,7 +1374,7 @@ export function BenchCanvas({
   return (
     <div
       ref={plateRef}
-      className="relative h-[340px] w-full overflow-hidden cursor-crosshair select-none sm:h-[400px] lg:h-auto lg:min-h-[280px] lg:flex-1"
+      className="relative h-[340px] w-full touch-none overscroll-contain overflow-hidden cursor-crosshair select-none sm:h-[400px] lg:h-auto lg:min-h-[280px] lg:flex-1"
     >
       <canvas
         ref={baseCanvasRef}
@@ -1346,7 +1393,7 @@ export function BenchCanvas({
           data-bench-modes
           role="tablist"
           aria-label="Interactive bench mode"
-          className="pointer-events-auto inline-flex flex-wrap gap-1"
+          className="pointer-events-auto inline-flex touch-manipulation flex-wrap gap-1"
         >
           {MODES.map((m) => {
             const active = m.id === mode;
@@ -1432,7 +1479,7 @@ export function BenchCanvas({
               value={golRate}
               aria-label="Automata tick rate"
               onChange={(e) => setGolRate(Number(e.currentTarget.value))}
-              className="h-1 w-24 cursor-pointer accent-[var(--spot)]"
+              className="h-1 w-24 touch-auto cursor-pointer accent-[var(--spot)]"
             />
             <span className="min-w-[32px] text-right font-mono text-[10px] tabular-nums text-[var(--fg)]">
               {golRate >= 60 ? 'RT' : `${golRate}/s`}
