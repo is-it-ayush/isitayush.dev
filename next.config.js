@@ -11,6 +11,7 @@ const nextConfig = {
   i18n: {
     locales: ['en', 'hi', 'bn', 'mr', 'te', 'ta', 'gu', 'kn', 'ml', 'pa'],
     defaultLocale: 'en',
+    localeDetection: false,
   },
   images: {
     unoptimized: true,
