@@ -1,3 +1,4 @@
+import { isKnownPostSlug } from '@src/lib/apiSecurity';
 import { getADMAcc, getClientInfo } from '@src/lib/utils';
 import { getServerAuthSession } from '@src/server/auth';
 import { getDb } from '@src/server/db';
@@ -40,6 +41,18 @@ async function handleRequest(
   req: NextApiRequest,
   res: NextApiResponse<ApiError<PostResponse>>,
 ) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET');
+    return res.status(405).send({ error: 'Method not allowed.' });
+  }
+
+  // get slug from query & reject unknown slugs to avoid DB pollution
+  const slug = req.query.slug?.toString();
+  if (!slug || !isKnownPostSlug(slug)) {
+    return res.status(404).send({ error: 'Post not found.' });
+  }
+
   // get request ip
   const userInfo = getClientInfo(req);
   if (!userInfo.ip)
@@ -47,26 +60,14 @@ async function handleRequest(
 
   const session = await getServerAuthSession({ req: req, res: res });
   const adm = getADMAcc();
+  const isAdmin = Boolean(session && adm.includes(session.user.id));
   const db = getDb();
 
-  // get slug from query & return error if not found
-  const slug = req.query.slug?.toString();
-  if (!slug)
-    return res.status(400).send({ error: 'No post id found in the request.' });
-
-  // get views from db
-  // i hate object mod (...(<condition> ? a : b) pattern) but i have to do it...literally feel like i'm in a cage...this is so wrong...there must be a better way...
-  // i'm sorry for this...i really am...i'm so sorry...i can't even look at this...i'm so sorry...i think i'm gonna cry...i'm so sorry...
   const post = await db.post.findUnique({
     where: { slug: slug },
     select: {
       comments: {
-        where: {
-          // if a session exists and the user is an admin, return all comments, else return only non-blacklisted comments.
-          ...(session && adm.includes(session.user.id)
-            ? {}
-            : { user: { blacklisted: false }, visible: true }),
-        },
+        where: isAdmin ? {} : { user: { blacklisted: false }, visible: true },
         select: {
           post: {
             select: {
@@ -80,37 +81,26 @@ async function handleRequest(
               username: true,
               name: true,
               image: true,
-              ...(session && adm.includes(session.user.id)
-                ? { blacklisted: true }
-                : {}),
+              ...(isAdmin ? { blacklisted: true } : {}),
             },
           },
           text: true,
           createdAt: true,
-          ...(session && adm.includes(session.user.id)
-            ? { visible: true }
-            : {}),
+          ...(isAdmin ? { visible: true } : {}),
           replies: {
-            where: {
-              // if a session exists and the user is an admin, return all replies, else return only non-blacklisted replies.
-              ...(session && adm.includes(session.user.id)
-                ? {}
-                : { user: { blacklisted: false }, visible: true }),
-            },
+            where: isAdmin
+              ? {}
+              : { user: { blacklisted: false }, visible: true },
             select: {
               id: true,
-              ...(session && adm.includes(session.user.id)
-                ? { visible: true }
-                : {}),
+              ...(isAdmin ? { visible: true } : {}),
               user: {
                 select: {
                   id: true,
                   username: true,
                   name: true,
                   image: true,
-                  ...(session && adm.includes(session.user.id)
-                    ? {}
-                    : { blacklisted: true }),
+                  ...(isAdmin ? { blacklisted: true } : {}),
                 },
               },
               text: true,
@@ -119,28 +109,33 @@ async function handleRequest(
           },
         },
       },
-      views: true,
+      _count: {
+        select: {
+          views: true,
+        },
+      },
     },
   });
 
-  let views = post?.views.length || 0;
+  let views = post?._count.views ?? 0;
   if (post) {
-    // if post exists, check for an ip in the views array and create a view with the ip is not found.
-    if (
-      !post.views.find((view) => {
-        return view.ip === userInfo.ip;
-      })
-    ) {
+    const existingView = await db.view.findFirst({
+      where: {
+        postId: slug,
+        ip: userInfo.ip,
+      },
+      select: { id: true },
+    });
+    if (!existingView) {
       await db.view.create({
         data: {
           postId: slug,
           ip: userInfo.ip,
         },
       });
-      views = post.views.length + 1;
+      views += 1;
     }
   } else {
-    // if post does not exist, create post with 1 view.
     await db.post.create({
       data: {
         slug: slug,

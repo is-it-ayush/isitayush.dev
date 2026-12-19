@@ -1,0 +1,39 @@
+---
+title: why you should sign your commits with gpg.
+publishedAt: 2023-03-11
+summary: the benefits of signing commits with gpg and why git alone doesn't verify who you are.
+tags:
+  - security
+  - github
+  - gpg
+---
+
+how does github know the commits you push are actually yours? short answer: **it doesn't**.
+
+`git` is provider-agnostic, so it doesn't know anything about your github/gitlab account. github just reads the `name` and `email` in each commit's metadata and links it to whichever account matches.
+
+that means anyone can spoof your name and email and push commits as you:
+
+<Image
+  src="/assets/gpg-sign/initial_github_commit.png"
+  alt="chore: init used my real name/email (unsigned). chore: add hi was pushed with name/email changed to john doe."
+  width={800}
+  height={400}
+/>
+
+we can't stop someone from pushing spoofed metadata, but we can make it obvious with [`gpg`](https://gnupg.org/):
+
+1. sign your commits with your private key.
+2. turn on vigilant mode so github flags unsigned commits with an `Unverified` badge.
+
+### setup & tips.
+
+follow [github's official guide](https://docs.github.com/en/github/authenticating-to-github/managing-commit-signature-verification/about-commit-signature-verification) — the steps are similar on gitlab/bitbucket.
+
+- use at least a `4096`-bit key.
+- back up your key in at least 2 places.
+- bookmark this [gpg cheatsheet](http://irtfweb.ifa.hawaii.edu/~lockhart/gpg/).
+
+gpg also encrypts and signs files, emails, and messages — see [a dive into gpg and ssh](/blog/ssh-vs-gpg) for the basics, or grab my public key at [/gpg](/gpg).
+
+`मै आशा करता हूँ की आपको ये पोस्ट से कुछ सीखने को मिला होगा और अच्छी लगी होगी.` bbye {'<'}3

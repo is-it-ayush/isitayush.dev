@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ComponentPropsWithoutRef } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@src/components/ui/Avatar';
 import type { ApiError, Comment as TComment } from '@src/pages/api/post/[slug]';
 import { useSession } from 'next-auth/react';
@@ -16,16 +16,11 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { showAdminButton, postData } from '@src/lib/utils';
 import { Reply } from './Reply';
-import { motion, type HTMLMotionProps } from 'framer-motion';
 import { Button } from '@src/components/ui/Button';
 import { format, formatDistanceToNow } from 'date-fns';
+import { useI18n } from '@src/i18n';
 
-const commentItemAnimation = {
-  hidden: { opacity: 0, y: -50 },
-  visible: { opacity: 1, y: 0 },
-};
-
-interface CommentProps extends HTMLMotionProps<'li'> {
+interface CommentProps extends ComponentPropsWithoutRef<'li'> {
   comment: TComment;
   slug: string;
 }
@@ -62,6 +57,7 @@ export type GenericIDSchema = z.infer<typeof GenericIDSchema>;
 export const Comment = ({ comment, slug, ...rest }: CommentProps) => {
   const session = useSession();
   const { toast } = useToast();
+  const { t } = useI18n();
   const queryClient = useQueryClient();
 
   const postCommentUpdateMutation = useMutation({
@@ -93,9 +89,16 @@ export const Comment = ({ comment, slug, ...rest }: CommentProps) => {
   async function onUpdateComment(values: CommentUpdateSchema) {
     const res = await postCommentUpdateMutation.mutateAsync(values);
     if ('error' in res) {
-      toast({ title: 'Error', description: res.error, variant: 'destructive' });
+      toast({
+        title: t.blog.toastError,
+        description: res.error,
+        variant: 'destructive',
+      });
     } else {
-      toast({ title: 'Success', description: 'Comment updated successfully.' });
+      toast({
+        title: t.blog.toastSuccess,
+        description: t.blog.commentUpdated,
+      });
       setIsEditing(false);
     }
     queryClient.invalidateQueries({ queryKey: [`/api/post/${slug}`] });
@@ -103,9 +106,16 @@ export const Comment = ({ comment, slug, ...rest }: CommentProps) => {
   async function onDeleteComment(id: string) {
     const res = await postCommentDeleteMutation.mutateAsync({ id, slug });
     if ('error' in res) {
-      toast({ title: 'Error', description: res.error, variant: 'destructive' });
+      toast({
+        title: t.blog.toastError,
+        description: res.error,
+        variant: 'destructive',
+      });
     } else {
-      toast({ title: 'Success', description: 'Comment deleted successfully.' });
+      toast({
+        title: t.blog.toastSuccess,
+        description: t.blog.commentDeleted,
+      });
     }
     queryClient.invalidateQueries({ queryKey: [`/api/post/${slug}`] });
   }
@@ -118,9 +128,16 @@ export const Comment = ({ comment, slug, ...rest }: CommentProps) => {
   async function onCreateReply(values: ReplyCreateSchema) {
     const res = await postReplyCreateMutation.mutateAsync(values);
     if ('error' in res) {
-      toast({ title: 'Error', description: res.error, variant: 'destructive' });
+      toast({
+        title: t.blog.toastError,
+        description: res.error,
+        variant: 'destructive',
+      });
     } else {
-      toast({ title: 'Success', description: 'Reply posted successfully.' });
+      toast({
+        title: t.blog.toastSuccess,
+        description: t.blog.replyPosted,
+      });
       setIsReplying(false);
     }
     queryClient.invalidateQueries({ queryKey: [`/api/post/${slug}`] });
@@ -153,11 +170,10 @@ export const Comment = ({ comment, slug, ...rest }: CommentProps) => {
   }
 
   return (
-    <motion.li
+    <li
       data-health={comment.user.blacklisted ?? false} // not blacklisted by default
       data-vis={comment.visible ?? true} // visible by default
       title={format(comment.createdAt, 'Pp')}
-      variants={commentItemAnimation}
       className="flex flex-row gap-4 p-0 w-full items-start border-2 border-transparent border-dashed	data-[health=true]:border-2 data-[health=true]:border-red-500 data-[vis=false]:border-yellow-500"
       {...rest}
     >
@@ -188,13 +204,13 @@ export const Comment = ({ comment, slug, ...rest }: CommentProps) => {
                   // reply post
                   isReplying ? (
                     <Button
-                      tooltip="post reply."
+                      tooltip={t.blog.postReplyTooltip}
                       onClick={() => {
                         onCreateReply(replyCreateForm.getValues());
                       }}
                       className="font-light"
                     >
-                      post.
+                      {t.blog.post}
                     </Button>
                   ) : null
                 }
@@ -202,7 +218,11 @@ export const Comment = ({ comment, slug, ...rest }: CommentProps) => {
                   // can't reply while editing.
                   !isCommentEditing ? (
                     <Button
-                      tooltip={isReplying ? 'cancel reply.' : 'reply.'}
+                      tooltip={
+                        isReplying
+                          ? t.blog.cancelReplyTooltip
+                          : t.blog.replyTooltip
+                      }
                       className="font-light"
                       onClick={() => {
                         replyCreateForm.setValue('text', '');
@@ -210,10 +230,7 @@ export const Comment = ({ comment, slug, ...rest }: CommentProps) => {
                         setIsReplying(!isReplying);
                       }}
                     >
-                      {
-                        // if you're replying to a comment, show reply. else show cancel.
-                        isReplying ? 'cancel.' : 'reply.'
-                      }
+                      {isReplying ? t.blog.cancel : t.blog.reply}
                     </Button>
                   ) : null
                 }
@@ -223,13 +240,13 @@ export const Comment = ({ comment, slug, ...rest }: CommentProps) => {
                       // edit save
                       isCommentEditing ? (
                         <Button
-                          tooltip="save comment."
+                          tooltip={t.blog.saveCommentTooltip}
                           onClick={() => {
                             onUpdateComment(commentUpdateForm.getValues());
                           }}
                           className="font-light"
                         >
-                          save.
+                          {t.blog.save}
                         </Button>
                       ) : null
                     }
@@ -239,8 +256,8 @@ export const Comment = ({ comment, slug, ...rest }: CommentProps) => {
                         <Button
                           tooltip={
                             isCommentEditing
-                              ? 'cancel editing.'
-                              : 'edit comment.'
+                              ? t.blog.cancelEditTooltip
+                              : t.blog.editCommentTooltip
                           }
                           onClick={() => {
                             setIsEditing(!isCommentEditing);
@@ -250,10 +267,7 @@ export const Comment = ({ comment, slug, ...rest }: CommentProps) => {
                           }}
                           className="font-light"
                         >
-                          {
-                            // if you're editing a comment, show edit. else show cancel.
-                            isCommentEditing ? 'cancel.' : 'edit.'
-                          }
+                          {isCommentEditing ? t.blog.cancel : t.blog.edit}
                         </Button>
                       ) : null
                     }
@@ -261,11 +275,11 @@ export const Comment = ({ comment, slug, ...rest }: CommentProps) => {
                       //  can't delete a comment while editing or replying.
                       isCommentEditing || isReplying ? null : (
                         <Button
-                          tooltip="delete comment."
+                          tooltip={t.blog.deleteCommentTooltip}
                           onClick={() => onDeleteComment(comment.id)}
                           className="font-light"
                         >
-                          delete.
+                          {t.blog.delete}
                         </Button>
                       )
                     }
@@ -314,8 +328,9 @@ export const Comment = ({ comment, slug, ...rest }: CommentProps) => {
                     <FormItem>
                       <FormControl>
                         <textarea
-                          className="w-full bg-[#e8e8e8] dark:bg-black/95 border-b-2 border-white dark:border-black p-2 text-black text dark:text-white"
-                          placeholder="write a comment..."
+                          aria-label={t.blog.editPlaceholder}
+                          className="w-full rounded-none border-b border-[var(--line)] bg-transparent p-2 font-sans text-sm text-[var(--fg)] placeholder:text-[var(--muted)] focus:border-[var(--fg)]"
+                          placeholder={t.blog.editPlaceholder}
                           {...field}
                         />
                       </FormControl>
@@ -341,8 +356,9 @@ export const Comment = ({ comment, slug, ...rest }: CommentProps) => {
                   <FormItem>
                     <FormControl>
                       <textarea
-                        className="w-full bg-[#e8e8e8] dark:bg-black/95 border-b-2 border-white dark:border-black p-2 text-black text dark:text-white"
-                        placeholder="write a reply..."
+                        aria-label={t.blog.replyPlaceholder}
+                        className="w-full rounded-none border-b border-[var(--line)] bg-transparent p-2 font-sans text-sm text-[var(--fg)] placeholder:text-[var(--muted)] focus:border-[var(--fg)]"
+                        placeholder={t.blog.replyPlaceholder}
                         {...field}
                       />
                     </FormControl>
@@ -376,6 +392,6 @@ export const Comment = ({ comment, slug, ...rest }: CommentProps) => {
           }
         </div>
       </div>
-    </motion.li>
+    </li>
   );
 };

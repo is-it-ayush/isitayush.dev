@@ -1,0 +1,20 @@
+---
+title: should/shouldn't i use libraries?
+publishedAt: 2023-02-18
+summary: there is a reason why i don't use libraries often and here's why.
+tags:
+  - libraries
+  - software engineering
+---
+
+don't get me wrong, i can't imagine shipping without libraries. they're great for testing if an idea is worth building. lately though, i've been avoiding them when i can.
+
+say you're building a feature at company `xyz` to upload multipart files. you've never done it before, so you run `yarn add p`, call `uploadFile(file)`, and go home happy.
+
+next day, management wants file validation before upload. you check the docs for `p` — not supported. the issue is dead or nobody ever needed it. you don't know how `p` works inside, so **you're stuck** waiting on a maintainer.
+
+nothing against maintainers — maintaining open source is hard work and i respect the hell out of them. it's just that spending an extra 5 hours building your own solution often saves a fuck ton of time later.
+
+> ps: hey startups, ignore this. use a fuck ton of libraries. your job is to iterate fast.
+
+takeaway: **_find a balance_**. use libraries when you need to, and don't be afraid to write your own code when it counts. {'<'}3

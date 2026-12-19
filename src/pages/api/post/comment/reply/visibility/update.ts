@@ -1,3 +1,4 @@
+import { enforcePostAndOrigin } from '@src/lib/apiSecurity';
 import { getServerAuthSession } from '@src/server/auth';
 import { getDb } from '@src/server/db';
 import type { NextApiRequest, NextApiResponse } from 'next';
@@ -9,6 +10,8 @@ async function handleRequest(
   req: NextApiRequest,
   res: NextApiResponse<ApiError<boolean>>,
 ) {
+  if (!enforcePostAndOrigin(req, res)) return;
+
   // validate auth
   const session = await getServerAuthSession({ req: req, res: res });
   if (!session)

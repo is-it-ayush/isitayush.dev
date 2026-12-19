@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 
 export const SplitParagraphIntoLines = () => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -70,12 +69,14 @@ export const SplitParagraphIntoLines = () => {
   }, []);
 
   return (
-    <div className="flex flex-col h-fit w-full p-5 gap-5 dark:bg-gray-95 bg-gray/5 rounded-md not-prose">
+    <div className="not-prose my-6 flex h-fit w-full flex-col gap-5 border border-[var(--line)] bg-[var(--code-bg)] p-5">
       <div className="flex flex-col gap-2">
-        <span className="text-2xl font-semibold">original text.</span>
+        <span className="font-mono text-xs text-[var(--muted)]">
+          original text.
+        </span>
         <div
           ref={containerRef}
-          className="flex max-w-lg p-5 bg-amber-500/5 rounded-md"
+          className="flex max-w-lg border border-[var(--line)] bg-[var(--bg)] p-4 font-sans text-sm leading-relaxed text-[var(--fg)]"
         >
           Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec
           consectetur, ligula ut tincidunt posuere, arcu libero lacinia nunc,
@@ -85,23 +86,16 @@ export const SplitParagraphIntoLines = () => {
         </div>
       </div>
       <div className="flex flex-col gap-2">
-        <span className="text-2xl font-semibold">
+        <span className="font-mono text-xs text-[var(--muted)]">
           after line split (animated).
         </span>
-        <motion.div className="flex flex-col w-fit bg-green-500/5 rounded-md p-5">
+        <div className="flex w-fit max-w-lg flex-col border border-[var(--line)] bg-[var(--bg)] p-4 font-sans text-sm leading-relaxed text-[var(--fg)]">
           {lines.map((line, index) => (
-            <motion.span
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 30 }}
-              transition={{ duration: 0.3, delay: 0.1 * index }}
-              key={index}
-              className=""
-            >
+            <span key={index} className="transition-opacity duration-300">
               {line}
-            </motion.span>
+            </span>
           ))}
-        </motion.div>
+        </div>
       </div>
     </div>
   );

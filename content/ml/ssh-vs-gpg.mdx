@@ -1,0 +1,96 @@
+---
+title: 'ജിപിജിയും എസ്എസ്എച്ചും: ഒരു ചെറിയ എത്തിനോട്ടം.'
+publishedAt: 2023-03-26
+summary: 'ജിപിജിയും എസ്എസ്എച്ചും തമ്മിലുള്ള വ്യത്യാസവും, നിങ്ങൾ ശരിക്കും ഉപയോഗിക്കാൻ പോകുന്ന കമാൻഡുകളും.'
+tags:
+  - security
+  - gpg
+  - ssh
+  - shell
+---
+
+> ചുരുക്കത്തിൽ;
+> എസ്എസ്എച്ച് = ഒരു വിദൂര യന്ത്രത്തിലേക്ക് ബന്ധിപ്പിച്ച് ഷെൽ എടുക്കുക.
+> ജിപിജി = വിവരങ്ങൾ ഗൂഢലേഖനം ചെയ്യുകയും ഒപ്പിടുകയും ചെയ്യുക.
+
+ഹെൽസിങ്കി സർവ്വകലാശാലയിൽ നടന്ന ഒരു ശൃംഖല (നെറ്റ്‌വർക്ക്) സ്നിഫിംഗ് ആക്രമണത്തിന് ശേഷം 1995-ലാണ് എസ്എസ്എച്ച് തുടങ്ങിയത് (ടാറ്റു യ്ലോനൻ). പിജിപി 1991-ൽ തുടങ്ങി (ഫിൽ സിമ്മർമാൻ), പിന്നീട് ഓപ്പൺപിജിപി ആയി മാനകീകരിച്ചു, ഗ്നുവിന്റെ സ്വതന്ത്ര പതിപ്പായ **ജിപിജി** 1999-ൽ വന്നു. രണ്ടും വേറെ വേറെ ഉപകരണങ്ങളാണ്, വേറെ വേറെ പണികളുമാണ്.
+
+### എസ്എസ്എച്ച്.
+
+ഒരു ടെർമിനലിലൂടെ വിദൂര യന്ത്രങ്ങൾ കൈകാര്യം ചെയ്യാനുള്ള ഒരു പ്രോട്ടോക്കോളാണ് എസ്എസ്എച്ച് (ഓപ്പൺഎസ്എസ്എച്ച് ആണ് ഏറ്റവും സാധാരണമായ നിർവഹണം).
+
+```sh
+# client: generate a keypair
+ssh-keygen -b 4096
+
+# copy ~/.ssh/id_rsa.pub into ~/.ssh/authorized_keys on the server
+# (on debian server: sudo apt install openssh-server && sudo systemctl restart ssh)
+# (on windows: enable openssh server in optional features, keys go in %programdata%\ssh\authorized_keys)
+
+ssh user@server
+```
+
+എന്റെ 3 ദിവസം തിന്ന ഒരു വിൻഡോസ് കെണി: അഡ്മിൻ പവർഷെല്ലിൽ നിങ്ങളുടെ കൃത്യമായ ഡൊമെയ്ൻ/ഉപയോക്തൃനാമം നോക്കി ബാക്ക്‌സ്ലാഷ് എസ്കേപ്പ് ചെയ്യണം (`ssh DOMAIN\\USERNAME@server`):
+
+```powershell
+[System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+```
+
+### ജിപിജി.
+
+ജിപിജി ഉപയോഗിക്കുന്നത് അസമമിത താക്കോൽ ജോടികളാണ്: നിങ്ങളാണെന്ന് മറ്റുള്ളവർ അറിയാൻ നിങ്ങളുടെ **പൊതു താക്കോൽ** പങ്കുവെക്കൂ, നിങ്ങളുടെ **സ്വകാര്യ താക്കോൽ** ജീവൻ പോലെ കാത്തുസൂക്ഷിക്കൂ.
+
+```sh
+# install: `sudo apt install gnupg` (debian) or gpg4win (windows)
+
+# generate a keypair (use 4096 bits, set an expiry, strong passphrase)
+gpg --full-generate-key
+
+# list keys / grab your long key id
+gpg --list-secret-keys --keyid-format LONG | grep pub
+
+# publish / search / import via a keyserver (keys.openpgp.org, keyserver.ubuntu.com)
+gpg --keyserver hkps://keys.openpgp.org --send-keys <key-id>
+gpg --keyserver hkps://keys.openpgp.org --search-keys <email>
+gpg --keyserver hkps://keys.openpgp.org --recv-keys <other-key-id>
+```
+
+#### ഗൂഢലേഖനവും വിഗൂഢീകരണവും.
+
+```sh
+gpg --encrypt -r <key-id-or-email> secret.txt   # outputs secret.txt.gpg
+gpg --decrypt secret.txt.gpg
+
+# pipe text directly without creating a file
+echo "secret" | gpg --encrypt -r <key-id-or-email>
+echo "<encrypted>" | gpg --decrypt
+```
+
+#### ഒപ്പിടലും സ്ഥിരീകരണവും.
+
+```sh
+gpg --sign hello.txt
+gpg --verify hello.txt.gpg
+```
+
+#### ഉപകാരപ്രദമായ ഫ്ലാഗുകൾ.
+
+| ഫ്ലാഗ്          | ഇത് ചെയ്യുന്നത്                                               |
+| --------------- | ------------------------------------------------------------- |
+| `--armor`       | ദ്വിമാന രൂപത്തിന് പകരം ആസ്കി ആയി ഫലം തരും                     |
+| `--output`      | ഫലം ഒരു പ്രത്യേക ഫയലിലേക്ക് എഴുതും                            |
+| `--detach-sign` | ഡിജിറ്റൽ ഒപ്പ് വേറൊരു ഫയലിലേക്ക് എഴുതും                       |
+| `--clearsign`   | വായിക്കാൻ പറ്റുന്ന പാഠത്തിനൊപ്പം ഇൻലൈൻ ഡിജിറ്റൽ ഒപ്പ് വെക്കും |
+
+### അധിക വിവരം.
+
+ജിപിജി പരീക്ഷിച്ചു കൊണ്ടിരിക്കെ ഞാൻ എങ്ങനെയോ ഇസഡ്എസ്എച്ച് പൊട്ടിച്ചു.
+
+<Image
+  src="/assets/ssh-vs-gpg/bugged_zsh.png"
+  alt="അതൊരു പക്ഷിയാണോ? അതോ വിമാനമാണോ? അല്ല, ബഫർ ഓവർഫ്ലോ ആണ്! (ആണെന്നാണ് തോന്നുന്നത്)."
+  width={800}
+  height={400}
+/>
+
+കൂടുതൽ അറിയാൻ [ഗ്നു സ്വകാര്യതാ കൈപ്പുസ്തകം](https://www.gnupg.org/gph/en/manual.html), ഈ [ജിപിജി സഹായക കുറിപ്പ്](https://gock.net/blog/2020/gpg-cheat-sheet/), അല്ലെങ്കിൽ വെറുതെ `man gpg` / `man ssh` നോക്കൂ. കൂടാതെ [ജിപിജി ഉപയോഗിച്ച് ഗിറ്റ് കമ്മിറ്റുകളിൽ ഒപ്പിടുന്നതിനെക്കുറിച്ചും](/blog/gpg-and-singing-commits) [ചില എസ്എസ്എച്ച് തന്ത്രങ്ങളെക്കുറിച്ചും](/blog/ssh-can-do-what) വായിക്കാം. വായിച്ചതിന് നന്ദി. ബൈബൈ {'<'}3

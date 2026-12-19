@@ -1,36 +1,53 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
-export const AgeCounter = () => {
-  const [age, setAge] = useState(0);
-  useEffect(() => {
-    const interval = setInterval(async () => {
-      try {
-        const age = await calculateAgeToYears();
-        setAge(parseFloat(age));
-      } catch (e) {
-        console.error(e);
-      }
-    }, 10);
-    return () => clearInterval(interval);
-  }, [age]);
+const FALLBACK_BIRTH_MS = Date.parse('2004-04-25T03:15:00.000Z');
+const MS_PER_YEAR = 31556952000;
 
-  return <p>{age}</p>;
-};
-
-async function calculateAgeToYears() {
-  const myBday = process.env.NEXT_PUBLIC_BIRTHDAY;
-  if (myBday) {
-    const bday = new Date(Date.parse(myBday));
-    const today = new Date();
-    const diff = today.valueOf() - bday.valueOf();
-    const age = diff / 31556952000;
-    return age.toPrecision(13);
-  } else {
-    console.error(
-      `Blocks/Error: The environment variable NEXT_PUBLIC_BIRTHDAY is not set.`,
-    );
-    throw new DOMException(
-      'Blocks/Error: I guess we will never know how old I am.',
-    );
+function getBirthMs(): number {
+  const raw = process.env.NEXT_PUBLIC_BIRTHDAY;
+  if (raw) {
+    const parsed = Date.parse(raw);
+    if (!Number.isNaN(parsed)) {
+      return parsed;
+    }
   }
+  return FALLBACK_BIRTH_MS;
 }
+
+interface AgeCounterProps {
+  precision?: 'full' | 'short';
+  className?: string;
+}
+
+export const AgeCounter = ({
+  precision = 'full',
+  className,
+}: AgeCounterProps) => {
+  const [age, setAge] = useState<number | null>(null);
+
+  useEffect(() => {
+    const birthMs = getBirthMs();
+    let rafId = 0;
+
+    const tick = () => {
+      setAge((Date.now() - birthMs) / MS_PER_YEAR);
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+
+    return () => cancelAnimationFrame(rafId);
+  }, []);
+
+  const display =
+    age === null
+      ? precision === 'short'
+        ? '--.--'
+        : '--.---------'
+      : precision === 'short'
+        ? age.toFixed(2)
+        : age.toFixed(9);
+
+  return (
+    <span className={className ?? 'font-mono tabular-nums'}>{display}</span>
+  );
+};

@@ -1,0 +1,36 @@
+---
+title: wait..ssh can do what?
+publishedAt: 2024-03-28
+summary: things you could do with ssh that you weren't possibly aware of.
+tags:
+  - ssh
+  - server
+---
+
+most people use ssh like: `connect -> do task -> disconnect`. here are two other tricks that have saved my day.
+
+### copy files without touching the internet.
+
+need to pull logs off a remote box without uploading them to some random service? use `scp`:
+
+```sh
+# scp <user>@<remote_ip>:<remote_path> <local_path>
+scp ayush@10.0.191.144:/home/ayush/sysdump.tar.gz ./sysdump.tar.gz
+```
+
+### tunnel a remote service locally.
+
+say a dashboard is running on `0.0.0.0:80` on a private machine you can only reach via ssh. forward it straight to your laptop without touching any firewall rules:
+
+```sh
+# ssh -N -L <local_port>:<remote_target_host>:<remote_target_port> <user>@<remote_ip>
+ssh -N -L 80:0.0.0.0:80 ayush@10.0.191.144
+
+# forward multiple ports at once
+ssh -N -L 80:0.0.0.0:80 -L 5432:0.0.0.0:5432 -L 21:0.0.0.0:21 ayush@10.0.191.144
+
+# works for remote kubernetes services too
+ssh -N -L 443:69.96.0.32:443 ayush@10.0.191.144
+```
+
+now hit `localhost:80` as if it were running locally. if you're comparing ssh with gpg, see [gpg vs ssh](/blog/ssh-vs-gpg). thank you for reading. {'<'}3

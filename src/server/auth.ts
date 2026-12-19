@@ -35,7 +35,6 @@ export function getAuthOptions(): NextAuthOptions {
           ...session.user,
           id: user.id,
           username: user.username,
-          email: user.email,
         },
       }),
     },

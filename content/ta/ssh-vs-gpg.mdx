@@ -1,0 +1,96 @@
+---
+title: 'ஜிபிஜி மற்றும் எஸ்எஸ்ஹெச் பற்றிய ஒரு ஆழமான பார்வை.'
+publishedAt: 2023-03-26
+summary: 'ஜிபிஜி மற்றும் எஸ்எஸ்ஹெச்-க்கு இடையிலான வேறுபாடும், நீங்கள் நிஜமாகவே பயன்படுத்தப்போகும் கட்டளைகளும்.'
+tags:
+  - security
+  - gpg
+  - ssh
+  - shell
+---
+
+> சுருக்கமாக:
+> எஸ்எஸ்ஹெச் = ஒரு தொலைதூர இயந்திரத்தில் இணைந்து ஷெல் பெறுவது.
+> ஜிபிஜி = தரவை மறையாக்கம் மற்றும் கையொப்பமிடுவது.
+
+ஹெல்சின்கி பல்கலைக்கழகத்தில் நடந்த ஒரு பிணைய மோப்பத் தாக்குதலுக்குப் பிறகு 1995-ல் எஸ்எஸ்ஹெச் தொடங்கியது (தாது ய்லோனென்). 1991-ல் பிஜிபி தொடங்கியது (பில் சிம்மர்மேன்), ஓபன்பிஜிபி எனத் தரப்படுத்தப்பட்டு, ஜிஎன்யு-இன் இலவசச் செயல்படுத்தலான **ஜிபிஜி** 1999-ல் வந்தது. வேறு வேறு கருவிகள், வேறு வேறு வேலைகள்.
+
+### எஸ்எஸ்ஹெச்.
+
+எஸ்எஸ்ஹெச் என்பது ஒரு முனையம் வழியாகத் தொலைதூர இயந்திரங்களை நிர்வகிப்பதற்கான ஒரு நெறிமுறை (ஓபன்எஸ்எஸ்ஹெச் தான் பொதுவான செயல்படுத்தல்).
+
+```sh
+# client: generate a keypair
+ssh-keygen -b 4096
+
+# copy ~/.ssh/id_rsa.pub into ~/.ssh/authorized_keys on the server
+# (on debian server: sudo apt install openssh-server && sudo systemctl restart ssh)
+# (on windows: enable openssh server in optional features, keys go in %programdata%\ssh\authorized_keys)
+
+ssh user@server
+```
+
+என் 3 நாட்களைக் காலி செய்த விண்டோஸ் தடுமாற்றம்: நிர்வாகி பவர்ஷெல்லில் உங்கள் சரியான களப்பெயர்/பயனர்பெயரைச் சரிபார்த்து, பேக்ஸ்லாஷை இரட்டிப்பாகக் கொடுங்கள் (`ssh DOMAIN\\USERNAME@server`):
+
+```powershell
+[System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+```
+
+### ஜிபிஜி.
+
+ஜிபிஜி சமச்சீரற்ற திறவுகோல் இணைகளைப் பயன்படுத்துகிறது: அது நீங்கள்தான் என்று மற்றவர்களுக்குத் தெரிய உங்கள் **பொதுத் திறவுகோலைப்** பகிருங்கள், உங்கள் **தனித் திறவுகோலை** உயிரைப் போலப் பாதுகாத்து வையுங்கள்.
+
+```sh
+# install: `sudo apt install gnupg` (debian) or gpg4win (windows)
+
+# generate a keypair (use 4096 bits, set an expiry, strong passphrase)
+gpg --full-generate-key
+
+# list keys / grab your long key id
+gpg --list-secret-keys --keyid-format LONG | grep pub
+
+# publish / search / import via a keyserver (keys.openpgp.org, keyserver.ubuntu.com)
+gpg --keyserver hkps://keys.openpgp.org --send-keys <key-id>
+gpg --keyserver hkps://keys.openpgp.org --search-keys <email>
+gpg --keyserver hkps://keys.openpgp.org --recv-keys <other-key-id>
+```
+
+#### மறையாக்கம் & மறைவிலக்கம்.
+
+```sh
+gpg --encrypt -r <key-id-or-email> secret.txt   # outputs secret.txt.gpg
+gpg --decrypt secret.txt.gpg
+
+# pipe text directly without creating a file
+echo "secret" | gpg --encrypt -r <key-id-or-email>
+echo "<encrypted>" | gpg --decrypt
+```
+
+#### கையொப்பமிடுதல் & சரிபார்ப்பு.
+
+```sh
+gpg --sign hello.txt
+gpg --verify hello.txt.gpg
+```
+
+#### பயனுள்ள கொடிகள்.
+
+| கொடி            | என்ன செய்யும்                                      |
+| --------------- | -------------------------------------------------- |
+| `--armor`       | இரும வடிவத்திற்கு பதிலாக ஆஸ்கி வெளியிடும்          |
+| `--output`      | முடிவைக் குறிப்பிட்ட கோப்பில் எழுதும்              |
+| `--detach-sign` | கையொப்பத்தைத் தனிக் கோப்பில் எழுதும்               |
+| `--clearsign`   | உரைக்குள் கையொப்பத்துடன் படிக்கக்கூடியதாக வைக்கும் |
+
+### கூடுதல் சிறப்பு.
+
+ஜிபிஜி சோதிக்கும்போது எப்படியோ இசட்எஸ்ஹெச்-ஐ உடைத்துவிட்டேன்.
+
+<Image
+  src="/assets/ssh-vs-gpg/bugged_zsh.png"
+  alt="அது பறவையா? விமானமா? இல்லை, இடையக வழிதல்! (நான் நினைக்கிறேன்)."
+  width={800}
+  height={400}
+/>
+
+மேலும் அறிய, [ஜிஎன்யு தனியுரிமைக் கையேடு](https://www.gnupg.org/gph/en/manual.html), இந்த [ஜிபிஜி குறிப்புத் தாள்](https://gock.net/blog/2020/gpg-cheat-sheet/), அல்லது வெறுமனே `man gpg` / `man ssh` பாருங்கள். [ஜிபிஜி வைத்து கிட் கமிட்களில் கையொப்பமிடுவது](/blog/gpg-and-singing-commits) மற்றும் [சில எஸ்எஸ்ஹெச் தந்திரங்கள்](/blog/ssh-can-do-what) பதிவுகளையும் பாருங்கள். படித்ததற்கு நன்றி. பாய் பாய் {'<'}3

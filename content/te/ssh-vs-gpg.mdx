@@ -1,0 +1,96 @@
+---
+title: 'జీపీజీ మరియు ఎస్ఎస్హెచ్ లోకి ఒక చూపు.'
+publishedAt: 2023-03-26
+summary: 'జీపీజీ మరియు ఎస్ఎస్హెచ్ మధ్య ఉన్న తేడా, ఇంకా మీరు నిజంగా వాడే ఆదేశాలు.'
+tags:
+  - security
+  - gpg
+  - ssh
+  - shell
+---
+
+> సంక్షిప్తంగా;
+> ఎస్ఎస్హెచ్ = రిమోట్ మెషీన్‌కి కనెక్ట్ అయ్యి ఒక షెల్ తీసుకోవడం.
+> జీపీజీ = డేటాను గూఢలేఖనం చేయడం మరియు సంతకం చేయడం.
+
+హెల్సింకి విశ్వవిద్యాలయంలో జరిగిన ఒక నెట్‌వర్క్ (జాలం) స్నిఫింగ్ దాడి తర్వాత 1995 లో ఎస్ఎస్హెచ్ మొదలైంది (టాటు య్లోనెన్). 1991 లో పీజీపీ మొదలైంది (ఫిల్ జిమ్మర్‌మాన్), అది ఓపెన్‌పీజీపీగా ప్రామాణీకరించబడింది, ఆపై గ్నూ యొక్క ఉచిత అమలు — **జీపీజీ** — 1999 లో వచ్చింది. వేర్వేరు సాధనాలు, వేర్వేరు పనులు.
+
+### ఎస్ఎస్హెచ్.
+
+ఎస్ఎస్హెచ్ అనేది టెర్మినల్ ద్వారా రిమోట్ మెషీన్లను నిర్వహించడానికి వాడే ఒక ప్రోటోకాల్ (ఓపెన్‌ఎస్ఎస్హెచ్ అనేది సాధారణ అమలు).
+
+```sh
+# client: generate a keypair
+ssh-keygen -b 4096
+
+# copy ~/.ssh/id_rsa.pub into ~/.ssh/authorized_keys on the server
+# (on debian server: sudo apt install openssh-server && sudo systemctl restart ssh)
+# (on windows: enable openssh server in optional features, keys go in %programdata%\ssh\authorized_keys)
+
+ssh user@server
+```
+
+నా 3 రోజుల సమయం తిన్న విండోస్ తలనొప్పి: అడ్మిన్ పవర్‌షెల్‌లో మీ ఖచ్చితమైన డొమైన్/వినియోగదారు పేరు తనిఖీ చేసి, బ్యాక్‌స్లాష్‌ని ఎస్కేప్ చేయండి (`ssh DOMAIN\\USERNAME@server`):
+
+```powershell
+[System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+```
+
+### జీపీజీ.
+
+జీపీజీ అసమమిత కీ జంటలను వాడుతుంది: అది మీరే అని అందరికీ తెలియడానికి మీ **సార్వజనిక కీ** పంచుకోండి, మీ **వ్యక్తిగత కీ** ని ప్రాణం కంటే జాగ్రత్తగా కాపాడుకోండి.
+
+```sh
+# install: `sudo apt install gnupg` (debian) or gpg4win (windows)
+
+# generate a keypair (use 4096 bits, set an expiry, strong passphrase)
+gpg --full-generate-key
+
+# list keys / grab your long key id
+gpg --list-secret-keys --keyid-format LONG | grep pub
+
+# publish / search / import via a keyserver (keys.openpgp.org, keyserver.ubuntu.com)
+gpg --keyserver hkps://keys.openpgp.org --send-keys <key-id>
+gpg --keyserver hkps://keys.openpgp.org --search-keys <email>
+gpg --keyserver hkps://keys.openpgp.org --recv-keys <other-key-id>
+```
+
+#### గూఢలేఖనం & విగూఢీకరణం.
+
+```sh
+gpg --encrypt -r <key-id-or-email> secret.txt   # outputs secret.txt.gpg
+gpg --decrypt secret.txt.gpg
+
+# pipe text directly without creating a file
+echo "secret" | gpg --encrypt -r <key-id-or-email>
+echo "<encrypted>" | gpg --decrypt
+```
+
+#### సంతకం & ధృవీకరణ.
+
+```sh
+gpg --sign hello.txt
+gpg --verify hello.txt.gpg
+```
+
+#### ఉపయోగపడే ఫ్లాగ్‌లు.
+
+| ఫ్లాగ్          | అది ఏం చేస్తుంది                                      |
+| --------------- | ----------------------------------------------------- |
+| `--armor`       | ద్విసంఖ్యామానానికి బదులుగా ఆస్కీ అవుట్‌పుట్ ఇస్తుంది  |
+| `--output`      | ఫలితాన్ని ఒక నిర్దిష్ట ఫైల్‌లోకి రాస్తుంది            |
+| `--detach-sign` | డిజిటల్ సంతకాన్ని వేరే ఫైల్‌లోకి రాస్తుంది            |
+| `--clearsign`   | అంతర్లీన డిజిటల్ సంతకంతో పాఠ్యం చదువుకునేలా ఉంచుతుంది |
+
+### బోనస్.
+
+జీపీజీ పరీక్షిస్తున్నప్పుడు నేను ఎలాగో జెడ్‌ఎస్‌హెచ్‌ని విరగ్గొట్టేశాను.
+
+<Image
+  src="/assets/ssh-vs-gpg/bugged_zsh.png"
+  alt="అది పక్షా? విమానమా? కాదు, బఫర్ ఓవర్‌ఫ్లో! (నాకు తెలిసి)."
+  width={800}
+  height={400}
+/>
+
+మరిన్ని వివరాల కోసం [గ్నూ గోప్యతా మార్గదర్శి](https://www.gnupg.org/gph/en/manual.html), ఈ [జీపీజీ సంక్షిప్త సూచిక](https://gock.net/blog/2020/gpg-cheat-sheet/), లేదా సులభంగా `man gpg` / `man ssh` చూడండి. అలాగే [జీపీజీతో గిట్ కమిట్లను సంతకం చేయడం](/blog/gpg-and-singing-commits) మరియు [కొన్ని ఎస్ఎస్హెచ్ ఉపాయాలు](/blog/ssh-can-do-what) కూడా చూడండి. చదివినందుకు ధన్యవాదాలు. బైబై {'<'}3

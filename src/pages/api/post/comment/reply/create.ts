@@ -1,3 +1,4 @@
+import { enforcePostAndOrigin } from '@src/lib/apiSecurity';
 import { getServerAuthSession } from '@src/server/auth';
 import { type DbClient, getDb } from '@src/server/db';
 import type { NextApiRequest, NextApiResponse } from 'next';
@@ -9,6 +10,8 @@ async function handleRequest(
   req: NextApiRequest,
   res: NextApiResponse<ApiError<boolean>>,
 ) {
+  if (!enforcePostAndOrigin(req, res)) return;
+
   // validate auth
   const session = await getServerAuthSession({ req: req, res: res });
   if (!session)
@@ -22,12 +25,18 @@ async function handleRequest(
     return res.status(400).send({ error: 'The request body is invalid.' });
   }
   const body = parsedBodyResult.data;
+  const trimmed = body.text.trim();
+  if (trimmed.length < 2 || trimmed.length > 4000) {
+    return res
+      .status(400)
+      .send({ error: 'Reply must be between 2 and 4000 characters.' });
+  }
 
   // validate request
   const db = getDb();
   const isValid = await validateReplyRequest(
     session,
-    body.text,
+    trimmed,
     body.commentId,
     db,
   );
@@ -36,10 +45,10 @@ async function handleRequest(
       .status(403)
       .send({ error: 'The request is forbidden due to unmet precondition.' });
 
-  // create comment
+  // create reply
   const createRes = await db.reply.create({
     data: {
-      text: body.text,
+      text: trimmed,
       userId: session.user.id,
       commentId: body.commentId,
     },
@@ -61,8 +70,8 @@ export async function validateReplyRequest(
 ): Promise<boolean> {
   if (text.length > 4000) return false; // comment too long
   if (text.length < 1) return false; // comment too short
-  const comment = await db.comment.findUnique({ where: { id: commentId } }); // comment exists
-  if (!comment) return false;
+  const comment = await db.comment.findUnique({ where: { id: commentId } }); // comment exists and is visible
+  if (!comment || !comment.visible) return false;
   const user = await db.user.findUnique({ where: { id: session.user.id } }); // user exists and isn't blacklisted
   if (!user || user.blacklisted) return false;
   return true;

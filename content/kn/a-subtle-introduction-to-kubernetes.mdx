@@ -1,0 +1,143 @@
+---
+title: 'ಕುಬರ್ನೆಟೀಸ್‌ಗೆ ಒಂದು ಸರಳ ಪರಿಚಯ.'
+publishedAt: 2024-06-02
+summary: 'ಮೂಲ ಮಾನಸಿಕ ಮಾದರಿ ಮತ್ತು ಒಂದು ಪುಟ್ಟ 3-ನೋಡ್ ಸ್ಥಳೀಯ ಕ್ಲಸ್ಟರ್.'
+tags:
+  - kubernetes
+  - cilium
+  - orchestration
+---
+
+ಮೊದಲ ಬಾರಿ ಕುಬರ್ನೆಟೀಸ್ ಕಲಿಯುವುದು ವಿಮ್ ಕಲಿತ ಅನುಭವದ ತರಾನೇ ಇರುತ್ತದೆ. 500 ಸಾಲುಗಳ ಸುತ್ತುಬಳಸು ಇಲ್ಲದೆ ಮೂಲ ಆಲೋಚನೆ ಇಲ್ಲಿದೆ, ಜೊತೆಗೆ ನಿಮ್ಮ ಸ್ಥಳೀಯ ಯಂತ್ರದಲ್ಲಿ ಆಡೋಕೆ ಒಂದು ಪುಟ್ಟ 3-ನೋಡ್ ಕ್ಲಸ್ಟರ್ ಕೂಡ.
+
+### ಮಾನಸಿಕ ಮಾದರಿ.
+
+- **ಎಲ್ಲವೂ ಒಂದು ಎಪಿಐ ವಸ್ತು.** ನೀವು ನಿಮಗೆ ಬೇಕಾದ ಸ್ಥಿತಿಯನ್ನು `yaml` ನಲ್ಲಿ ಬರೆಯುತ್ತೀರಿ, ಮತ್ತು **ನಿಯಂತ್ರಕಗಳು** ಅದನ್ನು ಗಮನಿಸಿ ನಿಜವಾದ ಸ್ಥಿತಿ ಅದಕ್ಕೆ ಹೊಂದಿಕೊಳ್ಳುವವರೆಗೂ ಸರಿಪಡಿಸುತ್ತವೆ.
+- **ಕಂಟ್ರೋಲ್-ಪ್ಲೇನ್ ಮತ್ತು ವರ್ಕರ್‌ಗಳು.** ಕಂಟ್ರೋಲ್-ಪ್ಲೇನ್ (ಮಾಸ್ಟರ್) ಕೆಲಸಗಳನ್ನು ಒಂದು "ಕಾರ್ಯ ಪುಸ್ತಕ"ದಲ್ಲಿ ನಿಗದಿಪಡಿಸುತ್ತದೆ; ವರ್ಕರ್ ನೋಡ್‌ಗಳು ಅದನ್ನು ನೋಡಿ ನಿಜವಾದ ಕಾರ್ಯಭಾರಗಳನ್ನು ನಡೆಸುತ್ತವೆ.
+- **ಪಾಡ್‌ಗಳು** ಅತ್ಯಂತ ಚಿಕ್ಕ ಘಟಕ — ಸಾಮಾನ್ಯವಾಗಿ ಒಂದು ಕಂಟೇನರ್, ಕೆಲವೊಮ್ಮೆ ಅದರ ಜೊತೆಗೆ ಹೆಚ್ಚುವರಿ **ಸೈಡ್‌ಕಾರ್‌ಗಳು** ಇರುತ್ತವೆ.
+- **ಸಿಎನ್‌ಐ ಪ್ಲಗಿನ್.** ಕುಬರ್ನೆಟೀಸ್ ಪೂರ್ವನಿಯೋಜಿತವಾಗಿ ಪಾಡ್ ಜಾಲಬಂಧದ ಜೊತೆ ಬರುವುದಿಲ್ಲ. ನಾವು [ಸಿಲಿಯಂ](https://cilium.io/) ಬಳಸುತ್ತೇವೆ ಮತ್ತು `kube-proxy` ಬಿಟ್ಟುಬಿಡುತ್ತೇವೆ.
+
+### 3-ನೋಡ್ ಪ್ರಯೋಗಾಲಯ ಶುರು ಮಾಡುವುದು.
+
+[ಕ್ಯೂಇಎಂಯು/ಕೆವಿಎಂ](https://www.qemu.org/download/#linux) + [ವರ್ಟ್-ಮ್ಯಾನೇಜರ್](https://virt-manager.org/) (ಅಥವಾ ನಿಮಗಿಷ್ಟವಾದ ಯಾವುದಾದರೂ ಹೈಪರ್‌ವೈಸರ್) ಮೂಲಕ 3 ಡೆಬಿಯನ್ ವರ್ಚುವಲ್ ಯಂತ್ರಗಳನ್ನು (2+ ಸಿಪಿಯು, 2 ಜಿಬಿ+ ರ‍್ಯಾಮ್, 15 ಜಿಬಿ+ ಡಿಸ್ಕ್) ಶುರು ಮಾಡಿ. ಪ್ರತಿಯೊಂದಕ್ಕೂ ಬೇರೆ ಬೇರೆ ಹೋಸ್ಟ್‌ನೇಮ್ ಕೊಡಿ (ಉದಾ: `sudo hostnamectl hostname ip-10-0-158-51`).
+
+#### 1. ಮೂಲ ನೋಡ್ ತಯಾರಿ (ಎಲ್ಲಾ 3 ವಿಎಂಗಳಲ್ಲಿ).
+
+ಸ್ವಾಪ್ ಆಫ್ ಮಾಡಿ (`swapoff -a` ಮತ್ತು `/etc/fstab` ನಲ್ಲಿ ಸ್ವಾಪ್ ಸಾಲಿಗೆ ಟಿಪ್ಪಣಿ ಚಿಹ್ನೆ ಹಾಕಿ), ಕರ್ನಲ್ ಮಾಡ್ಯೂಲ್‌ಗಳನ್ನು ಲೋಡ್ ಮಾಡಿ, `containerd` ಸಂರಚಿಸಿ, ಮತ್ತು `kubeadm`/`kubelet`/`kubectl` + `helm` ಸ್ಥಾಪಿಸಿ:
+
+```sh
+# kernel modules + sysctl
+cat <<EOF | sudo tee /etc/modules-load.d/k8s.conf
+overlay
+br_netfilter
+EOF
+sudo modprobe overlay && sudo modprobe br_netfilter
+
+cat <<EOF | sudo tee /etc/sysctl.d/k8s.conf
+net.bridge.bridge-nf-call-iptables  = 1
+net.bridge.bridge-nf-call-ip6tables = 1
+net.ipv4.ip_forward                 = 1
+EOF
+sudo sysctl --system
+
+# containerd with systemd cgroups
+sudo apt-get install -y containerd apt-transport-https ca-certificates curl gnupg
+sudo mkdir -p /etc/containerd
+containerd config default | sudo tee /etc/containerd/config.toml
+sudo sed -i 's/SystemdCgroup = false/SystemdCgroup = true/' /etc/containerd/config.toml
+
+# kubernetes packages
+curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.30/deb/Release.key | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.30/deb/ /' | sudo tee /etc/apt/sources.list.d/kubernetes.list
+sudo apt-get update && sudo apt-get install -y kubelet kubeadm kubectl
+
+# helm
+curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+```
+
+_(2 ವರ್ಕರ್ ವಿಎಂಗಳನ್ನು ಕ್ಲೋನ್ ಮಾಡುವ ಮುನ್ನ ಈ ಮೂಲ ವಿಎಂನ ಸ್ನ್ಯಾಪ್‌ಶಾಟ್ ತೆಗೆದುಕೊಳ್ಳಿ — ಮುಂದೆ ಏನಾದರೂ ಹಾಳು ಮಾಡಿದಾಗ ಇದು ಗಂಟೆಗಳ ಸಮಯ ಉಳಿಸುತ್ತದೆ.)_
+
+#### 2. ಕಂಟ್ರೋಲ್-ಪ್ಲೇನ್ ಆರಂಭ + ಸಿಲಿಯಂ + ವರ್ಕರ್‌ಗಳನ್ನು ಸೇರಿಸಿ.
+
+ಕಂಟ್ರೋಲ್-ಪ್ಲೇನ್ ನೋಡ್‌ನಲ್ಲಿ:
+
+```sh
+cat <<EOF > cluster-init.yaml
+apiVersion: kubeadm.k8s.io/v1beta3
+kind: ClusterConfiguration
+networking:
+  podSubnet: 69.96.0.0/16
+  serviceSubnet: 69.97.0.0/16
+---
+apiVersion: kubeadm.k8s.io/v1beta3
+kind: InitConfiguration
+skipPhases:
+  - "addon/kube-proxy"
+EOF
+
+sudo kubeadm init --config cluster-init.yaml
+
+mkdir -p $HOME/.kube
+sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
+sudo chown $(id -u):$(id -g) $HOME/.kube/config
+```
+
+ಸಿಲಿಯಂ ಸ್ಥಾಪಿಸಿ (`<CONTROL_PLANE_IP>` ಜಾಗದಲ್ಲಿ `kubeadm join` ನಲ್ಲಿ ಬಂದ ಐಪಿ ಹಾಕಿ):
+
+```sh
+helm repo add cilium https://helm.cilium.io/
+helm install cilium cilium/cilium --version 1.15.5 --namespace kube-system \
+  --set rollOutCiliumPods=true \
+  --set hubble.enabled=true --set hubble.relay.enabled=true --set hubble.ui.enabled=true \
+  --set ipam.operator.clusterPoolIPv4PodCIDRList="{69.96.0.0/16}" \
+  --set kubeProxyReplacement=true \
+  --set k8sServiceHost=<CONTROL_PLANE_IP> \
+  --set k8sServicePort=6443
+```
+
+ಮೊದಲು ಮುದ್ರಿತವಾದ `kubeadm join ...` ಆದೇಶವನ್ನು ಉಳಿದ 2 ವಿಎಂಗಳಲ್ಲಿ (ರೂಟ್ ಆಗಿ) ಚಲಾಯಿಸಿ, ಆಮೇಲೆ `kubectl get nodes` ಮತ್ತು `kubectl get pods -A` ಮೂಲಕ ಪರಿಶೀಲಿಸಿ.
+
+### ಎನ್‌ಜಿನ್‌ಎಕ್ಸ್ ಡಿಪ್ಲಾಯ್ ಮಾಡುವುದು.
+
+ಒಂದು [ಡಿಪ್ಲಾಯ್‌ಮೆಂಟ್](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) ಸ್ಥಿತಿರಹಿತ ಅನ್ವಯಿಕದ ಪ್ರತಿರೂಪಗಳನ್ನು ಚಾಲನೆಯಲ್ಲಿ ಇಡುತ್ತದೆ; ಒಂದು [ಸೇವೆ](https://kubernetes.io/docs/concepts/services-networking/service/) ಅವುಗಳನ್ನು ಕ್ಲಸ್ಟರ್ ಒಳಗೆ ಅಥವಾ ಹೊರಗೆ ತಲುಪುವಂತೆ ಮಾಡುತ್ತದೆ.
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-svc
+spec:
+  type: ClusterIP # switch to NodePort to reach it from your host
+  ports:
+    - port: 80
+      targetPort: 80
+  selector:
+    name: nginx
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-deployment
+spec:
+  selector:
+    matchLabels:
+      name: nginx
+  replicas: 2
+  template:
+    metadata:
+      labels:
+        name: nginx
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+```
+
+`kubectl apply -f nginx-deploy.yaml` ಮೂಲಕ ಅನ್ವಯಿಸಿ. `ClusterIP` ಅನ್ನು `curl http://<cluster-ip>` ಇಂದ ಪರೀಕ್ಷಿಸಿ, ಆಮೇಲೆ `type: ClusterIP` ಬದಲು `type: NodePort` ಮಾಡಿ, ಮತ್ತೆ ಅನ್ವಯಿಸಿ, ನಿಮ್ಮ ಜಾಲವೀಕ್ಷಕದಲ್ಲಿ `http://<any-node-ip>:<nodeport>` ತೆರೆಯಿರಿ.
+
+### ಮುಕ್ತಾಯ.
+
+ವಸ್ತುಗಳನ್ನು ಮುರಿದು ಕಟ್ಟುತ್ತಾ ನಿಜವಾಗಿ ಕುಬರ್ನೆಟೀಸ್ ಕಲಿಯೋಕೆ ಇಷ್ಟು ಸಾಕು. ಪ್ರಶ್ನೆಗಳಿವೆಯಾ? ಕೆಳಗೆ ಟಿಪ್ಪಣಿ ಮಾಡಿ ಅಥವಾ [ಟ್ವೀಟ್ ಮಾಡಿ](https://x.com/intent/post?text=Hey+%40is_it_ayush%2C+I+had+a+question). ಬೆಳಗಿನ ಜಾವ 4 ಗಂಟೆ ಆಗಿದೆ, ಸಿಕ್ಕಾಪಟ್ಟೆ ಸುಸ್ತಾಗಿದೆ — ಮುಂದಿನ ಪೋಸ್ಟ್‌ನಲ್ಲಿ ಸಿಗೋಣ.

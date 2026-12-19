@@ -12,7 +12,7 @@ export const Tag = ({
   return (
     <span
       className={cn(
-        'text-xs text-black/70 dark:text-white/70 flex font-light border-2 border-gray-300 dark:border-white/10 px-2 py-1',
+        'inline-flex items-center border border-[var(--line)] px-2 py-0.5 font-sans text-xs font-normal tracking-normal text-[var(--muted)]',
         className,
       )}
     >

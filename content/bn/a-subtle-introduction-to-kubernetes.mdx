@@ -1,0 +1,143 @@
+---
+title: 'কুবারনেটিসের সাথে একটা সহজ পরিচয়.'
+publishedAt: 2024-06-02
+summary: 'মূল ধারণাটা আর নিজের মেশিনে একটা ছোট্ট ৩-নোডের ক্লাস্টার।'
+tags:
+  - kubernetes
+  - cilium
+  - orchestration
+---
+
+প্রথমবার কুবারনেটিস শেখাটা অনেকটা প্রথমবার ভিম শেখার মতো। ৫০০ লাইনের ঘোরপ্যাঁচে না গিয়ে এখানে রইল আসল ধারণাটা, আর সাথে একটা ন্যূনতম ৩-নোডের ক্লাস্টার যেটা নিজের মেশিনেই নেড়েচেড়ে দেখতে পারবে।
+
+### মূল ধারণাটা.
+
+- **সব কিছুই এক-একটা এপিআই অবজেক্ট।** তুমি `yaml`-এ লিখে দাও কেমন অবস্থা চাও, আর **কন্ট্রোলাররা** সেটা দেখে বাস্তব অবস্থাটাকে মেলানোর চেষ্টা করতে থাকে।
+- **কন্ট্রোল-প্লেন বনাম ওয়ার্কার।** কন্ট্রোল-প্লেন (মাস্টার) কাজগুলো একটা "কাজের খাতা"-য় লিখে রাখে; ওয়ার্কার নোডগুলো সেটা দেখে আসল ওয়ার্কলোডগুলো চালায়।
+- **পড** হলো সবচেয়ে ছোট একক — সাধারণত একটা কন্টেইনার, কখনো কখনো পাশে অতিরিক্ত **সাইডকার** থাকে।
+- **সিএনআই প্লাগইন।** কুবারনেটিস ডিফল্টভাবে পড জালক্রম (নেটওয়ার্কিং) দেয় না। আমরা [সিলিয়াম](https://cilium.io/) ব্যবহার করব আর `kube-proxy` বাদ দেব।
+
+### একটা ৩-নোডের ল্যাব দাঁড় করানো.
+
+[কিউইএমইউ/কেভিএম](https://www.qemu.org/download/#linux) + [ভার্ট-ম্যানেজার](https://virt-manager.org/) (বা তোমার পছন্দের যেকোনো হাইপারভাইজার) দিয়ে ৩টে ডেবিয়ান ভার্চুয়াল মেশিন বানাও (২+ সিপিইউ, ২ গিগাবাইট+ র‍্যাম, ১৫ গিগাবাইট+ ডিস্ক)। প্রতিটাকে আলাদা হোস্টনাম দাও (যেমন `sudo hostnamectl hostname ip-10-0-158-51`)।
+
+#### ১. বেস নোড তৈরি (সব ৩টে ভার্চুয়াল মেশিনে).
+
+সোয়াপ বন্ধ করো (`swapoff -a` আর `/etc/fstab`-এ সোয়াপের লাইনটা মন্তব্য করে দাও), কার্নেল মডিউলগুলো লোড করো, `containerd` সেটআপ করো, আর `kubeadm`/`kubelet`/`kubectl` + `helm` ইনস্টল করো:
+
+```sh
+# kernel modules + sysctl
+cat <<EOF | sudo tee /etc/modules-load.d/k8s.conf
+overlay
+br_netfilter
+EOF
+sudo modprobe overlay && sudo modprobe br_netfilter
+
+cat <<EOF | sudo tee /etc/sysctl.d/k8s.conf
+net.bridge.bridge-nf-call-iptables  = 1
+net.bridge.bridge-nf-call-ip6tables = 1
+net.ipv4.ip_forward                 = 1
+EOF
+sudo sysctl --system
+
+# containerd with systemd cgroups
+sudo apt-get install -y containerd apt-transport-https ca-certificates curl gnupg
+sudo mkdir -p /etc/containerd
+containerd config default | sudo tee /etc/containerd/config.toml
+sudo sed -i 's/SystemdCgroup = false/SystemdCgroup = true/' /etc/containerd/config.toml
+
+# kubernetes packages
+curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.30/deb/Release.key | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.30/deb/ /' | sudo tee /etc/apt/sources.list.d/kubernetes.list
+sudo apt-get update && sudo apt-get install -y kubelet kubeadm kubectl
+
+# helm
+curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+```
+
+_(২টো ওয়ার্কার ক্লোন করার আগে এই বেস ভার্চুয়াল মেশিনটার একটা স্ন্যাপশট নিয়ে রাখো — পরে যখন কিছু ভেঙে ফেলবে তখন ঘণ্টার পর ঘণ্টা বাঁচিয়ে দেবে।)_
+
+#### ২. কন্ট্রোল-প্লেন শুরু + সিলিয়াম + ওয়ার্কারগুলো যোগ করো.
+
+কন্ট্রোল-প্লেন নোডে চালাও:
+
+```sh
+cat <<EOF > cluster-init.yaml
+apiVersion: kubeadm.k8s.io/v1beta3
+kind: ClusterConfiguration
+networking:
+  podSubnet: 69.96.0.0/16
+  serviceSubnet: 69.97.0.0/16
+---
+apiVersion: kubeadm.k8s.io/v1beta3
+kind: InitConfiguration
+skipPhases:
+  - "addon/kube-proxy"
+EOF
+
+sudo kubeadm init --config cluster-init.yaml
+
+mkdir -p $HOME/.kube
+sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
+sudo chown $(id -u):$(id -g) $HOME/.kube/config
+```
+
+সিলিয়াম ইনস্টল করো (`<CONTROL_PLANE_IP>`-এর জায়গায় `kubeadm join`-এ যে আইপি-টা এসেছে সেটা বসাও):
+
+```sh
+helm repo add cilium https://helm.cilium.io/
+helm install cilium cilium/cilium --version 1.15.5 --namespace kube-system \
+  --set rollOutCiliumPods=true \
+  --set hubble.enabled=true --set hubble.relay.enabled=true --set hubble.ui.enabled=true \
+  --set ipam.operator.clusterPoolIPv4PodCIDRList="{69.96.0.0/16}" \
+  --set kubeProxyReplacement=true \
+  --set k8sServiceHost=<CONTROL_PLANE_IP> \
+  --set k8sServicePort=6443
+```
+
+আগে প্রিন্ট হওয়া `kubeadm join ...` কমান্ডটা বাকি ২টো ভার্চুয়াল মেশিনে চালাও (রুট হিসেবে), তারপর `kubectl get nodes` আর `kubectl get pods -A` চালিয়ে যাচাই করো।
+
+### এনজিনএক্স ডিপ্লয় করা.
+
+একটা [ডিপ্লয়মেন্ট](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) কোনো স্টেটলেস অ্যাপের প্রতিলিপিগুলো চালু রাখে; আর একটা [সার্ভিস](https://kubernetes.io/docs/concepts/services-networking/service/) সেগুলোকে ক্লাস্টারের ভেতরে বা বাইরে প্রকাশ করে।
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-svc
+spec:
+  type: ClusterIP # switch to NodePort to reach it from your host
+  ports:
+    - port: 80
+      targetPort: 80
+  selector:
+    name: nginx
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-deployment
+spec:
+  selector:
+    matchLabels:
+      name: nginx
+  replicas: 2
+  template:
+    metadata:
+      labels:
+        name: nginx
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+```
+
+`kubectl apply -f nginx-deploy.yaml` দিয়ে প্রয়োগ করো। `curl http://<cluster-ip>` দিয়ে `ClusterIP` পরীক্ষা করো, তারপর `type: ClusterIP` বদলে `type: NodePort` করে আবার প্রয়োগ করো, আর ব্রাউজারে `http://<any-node-ip>:<nodeport>` খোলো।
+
+### শেষ কথা.
+
+জিনিসপত্র ভেঙেচুরে সত্যিকারের কুবারনেটিস শেখার জন্য এটুকুই যথেষ্ট। কোনো প্রশ্ন আছে? নিচে মন্তব্য করো বা [আমাকে টুইট করো](https://x.com/intent/post?text=Hey+%40is_it_ayush%2C+I+had+a+question)। ভোর ৪টে বাজে আর আমি ক্লান্ত হয়ে শেষ — পরের পোস্টে দেখা হবে।

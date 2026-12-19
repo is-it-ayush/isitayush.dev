@@ -1,87 +1,120 @@
-import { allEntries } from '@src/lib/content';
-import { Avatar, AvatarFallback, AvatarImage } from '@src/components/ui/Avatar';
+import {
+  allEntries,
+  getEntriesForLocale,
+  getEntryBySlug,
+} from '@src/lib/content';
+import { compareDesc } from 'date-fns';
+import { CodeBlock } from '@src/components/blogs/CodeBlock';
 import { url } from '../../../next-seo.config';
 import { SplitParagraphIntoLines } from '@src/components/blogs/SplitParagraphIntoLines';
 import { Image } from '@src/components/ui/Image';
 import { Page } from '@src/components/ui/Page';
 import { Tag } from '@src/components/ui/Tag';
-import { format, parseISO } from 'date-fns';
-import { AnimatePresence, motion } from 'framer-motion';
+import {
+  formatDate,
+  getAlternateLinks,
+  localizeDigits,
+  localizedUrl,
+  useI18n,
+} from '@src/i18n';
 import Link from 'next/link';
-import type { GetStaticProps } from 'next';
-import { useSession } from 'next-auth/react';
+import dynamic from 'next/dynamic';
+import type { GetStaticPathsContext, GetStaticPropsContext } from 'next';
 import { MDXContent } from '@src/components/ui/MDXContent';
 import { NextSeo } from '@src/components/Seo';
 import type { InferGetStaticPropsType } from 'next/types';
 import readingTime from 'reading-time';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { useHotkeys } from 'react-hotkeys-hook';
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/router';
-import { z } from 'zod';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormMessage,
-} from '@src/components/ui/Form';
-import { useToast } from '@src/lib/useToast';
+  useEffect,
+  useRef,
+  useState,
+  type ComponentPropsWithoutRef,
+} from 'react';
+import { useRouter } from 'next/router';
 import type { ApiError, PostResponse } from '@src/pages/api/post/[slug]';
-import { getData, postData } from '@src/lib/utils';
-import { Comment } from '@src/components/fragments/Comment';
-import { Button } from '@src/components/ui/Button';
-import { ArrowDown01, ArrowUp10 } from 'lucide-react';
+import { getData } from '@src/lib/utils';
 
-// view animation
-const slugViewAnim = {
-  initial: {
-    opacity: 0,
-    y: -10,
-  },
-  animate: {
-    opacity: 1,
-    y: 0,
-  },
-  transition: {
-    duration: 0.2,
-  },
-};
-
-const commentListAnimation = {
-  hidden: {
-    opacity: 0,
-  },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.1,
-    },
-  },
-};
+const PostComments = dynamic(
+  () => import('@src/components/fragments/PostComments'),
+  { ssr: false },
+);
 
 // mdx component used as a part of the blog.
 const mdxcomponents = {
   Image,
   SplitParagraphIntoLines,
+  pre: CodeBlock,
+  img: ({ src = '', alt = '', ...props }: ComponentPropsWithoutRef<'img'>) => (
+    <figure className="not-prose my-6 flex flex-col">
+      <div className="overflow-hidden border border-[var(--line)] bg-[var(--bg)]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={src}
+          alt={alt}
+          className="block h-auto w-full object-contain"
+          {...props}
+        />
+      </div>
+      {alt && (
+        <figcaption className="mt-2 text-center font-sans text-xs tracking-normal text-[var(--muted)]">
+          {alt}
+        </figcaption>
+      )}
+    </figure>
+  ),
+  a: ({ href = '', ...props }: ComponentPropsWithoutRef<'a'>) => {
+    if (href.startsWith('/blog/')) {
+      return <Link href={href} {...props} />;
+    }
+    return <a href={href} {...props} />;
+  },
 };
-
-export const CreateCommentSchema = z.object({
-  comment: z.string().min(2, 'Comment should be atleast 2 characters long.'),
-  slug: z.string().min(1, 'Slug should be atleast 1 character long.'),
-});
-type CreateCommentSchema = z.infer<typeof CreateCommentSchema>;
 
 export default function Entry({
   data,
 }: InferGetStaticPropsType<typeof getStaticProps>) {
-  const session = useSession();
   const router = useRouter();
-  const { toast } = useToast();
-  const [slug, setSlug] = useState<string>('');
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const { locale, t, meta } = useI18n();
+  const slug = data?.entry?.slugId ?? '';
+  const [progress, setProgress] = useState(0);
+  const [showComments, setShowComments] = useState(false);
+  const commentsAnchorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = commentsAnchorRef.current;
+    if (!el || showComments || typeof IntersectionObserver === 'undefined') {
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShowComments(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '250px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [showComments]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const total = doc.scrollHeight - doc.clientHeight;
+      setProgress(
+        total > 0 ? Math.min(1, Math.max(0, window.scrollY / total)) : 0,
+      );
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [slug]);
 
   // GET | post query | /api/post/<slug> | { views: number, comments: Comment[] }
   const postsQuery = useQuery<ApiError<PostResponse>>({
@@ -89,86 +122,104 @@ export default function Entry({
     queryFn: () => getData(`/api/post/${slug}`),
     enabled: !!slug,
   });
-  // POST | comment mutation | /api/post/comment/create | { comment: string, slug: string }
-  const postCommentMutation = useMutation({
-    mutationFn: (data: CreateCommentSchema): Promise<ApiError<boolean>> =>
-      postData(`/api/post/comment/create`, data),
-  });
 
-  // create comment form
-  const commentCreateForm = useForm<CreateCommentSchema>({
-    resolver: zodResolver(CreateCommentSchema),
-  });
-
-  // handle slug
   useEffect(() => {
-    (async () => {
-      if (!data.entry) {
-        await router.replace(
-          `/500?error=${encodeURIComponent(
-            'It seems like there was an error while getting the post entry.',
-          )}`,
-        );
-      } else {
-        setSlug(
-          data.entry._raw.flattenedPath.toLowerCase().replace(/\s+/g, '-'),
-        );
-        commentCreateForm.setValue(
-          'slug',
-          data.entry._raw.flattenedPath.toLowerCase().replace(/\s+/g, '-'),
-        );
-      }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run only on mount.
-  }, []);
-  async function onCreateComment(values: CreateCommentSchema) {
-    const res = await postCommentMutation.mutateAsync(values);
-    if ('error' in res) {
-      toast({ title: 'Error', description: res.error, variant: 'destructive' });
-    } else {
-      toast({ title: 'Success', description: 'Comment created successfully.' });
+    if (!data.entry) {
+      router.replace('/500?error=PostNotFound');
     }
-    commentCreateForm.setValue('comment', '');
-    postsQuery.refetch();
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only check entry presence
+  }, [data.entry?.slugId]);
 
-  // ctrl + enter should submit comment.
-  useHotkeys(
-    'ctrl+enter',
-    async () => {
-      await commentCreateForm.handleSubmit(onCreateComment)();
-    },
-    {
-      enableOnFormTags: true,
-    },
-  );
+  const slugPath = data?.entry?.slugId;
+  const homeUrl = localizedUrl(url, '/', locale);
+  const blogUrl = localizedUrl(url, '/blog', locale);
+  const canonicalUrl = slugPath
+    ? localizedUrl(url, `/blog/${slugPath}`, locale)
+    : undefined;
+  const alternates = slugPath
+    ? getAlternateLinks(url, `/blog/${slugPath}`)
+    : undefined;
+  const ogImageUrl = slugPath ? `${url}/og/${slugPath}.png` : undefined;
+  const minutes = data?.entry?.readingMinutes ?? 0;
 
   return (
-    <Page>
-      <article className="flex flex-col min-w-[300px] mt-10 lg:max-w-[500px] gap-6">
+    <Page className="mx-auto w-full max-w-3xl flex-1 px-4 pb-12 pt-16 sm:px-6">
+      <div
+        className="pointer-events-none fixed left-0 right-0 top-0 z-40 h-[2px] bg-transparent lg:right-[44px]"
+        aria-hidden="true"
+      >
+        <div
+          className="h-full origin-left bg-[var(--spot)] transition-transform duration-75"
+          style={{ transform: `scaleX(${progress})` }}
+        />
+      </div>
+      <article className="flex w-full flex-col gap-6">
         <NextSeo
           title={data?.entry?.title}
           description={data?.entry?.summary}
+          canonical={canonicalUrl}
+          alternates={alternates}
+          jsonLd={
+            data?.entry
+              ? [
+                  {
+                    '@context': 'https://schema.org',
+                    '@type': 'BlogPosting',
+                    headline: data.entry.title,
+                    description: data.entry.summary,
+                    datePublished: data.entry.publishedAt,
+                    url: canonicalUrl,
+                    image: ogImageUrl,
+                    inLanguage: meta.intlLocale,
+                    keywords: data.entry.tags?.join(', '),
+                    author: {
+                      '@type': 'Person',
+                      name: 'Ayush Gupta',
+                      url,
+                    },
+                  },
+                  {
+                    '@context': 'https://schema.org',
+                    '@type': 'BreadcrumbList',
+                    itemListElement: [
+                      {
+                        '@type': 'ListItem',
+                        position: 1,
+                        name: 'Ayush Gupta',
+                        item: homeUrl,
+                      },
+                      {
+                        '@type': 'ListItem',
+                        position: 2,
+                        name: t.seo.blogTitle,
+                        item: blogUrl,
+                      },
+                      {
+                        '@type': 'ListItem',
+                        position: 3,
+                        name: data.entry.title,
+                        item: canonicalUrl,
+                      },
+                    ],
+                  },
+                ]
+              : undefined
+          }
           openGraph={{
             title: data?.entry?.title,
             description: data?.entry?.summary,
-            url: new URL(
-              `${url}/blog/${data?.entry?._raw.flattenedPath
-                .toLowerCase()
-                .replace(/\s+/g, '-')}`,
-            ).href,
-            images: [
-              {
-                url: new URL(
-                  `${url}/og/${data?.entry?._raw.flattenedPath
-                    .toLowerCase()
-                    .replace(/\s+/g, '-')}.png`,
-                ).href,
-                width: 1200,
-                height: 630,
-                alt: data?.entry?.title,
-              },
-            ],
+            url: canonicalUrl,
+            locale: meta.ogLocale,
+            images: ogImageUrl
+              ? [
+                  {
+                    url: ogImageUrl,
+                    width: 1200,
+                    height: 630,
+                    alt: data?.entry?.title,
+                  },
+                ]
+              : undefined,
             type: 'article',
             article: {
               publishedTime: data?.entry?.publishedAt,
@@ -177,193 +228,119 @@ export default function Entry({
             },
           }}
         />
-        <span className="my-4 text-4xl font-medium">{data?.entry?.title}</span>
-        <div className="flex flex-col gap-2">
+        <header className="flex flex-col gap-3 border-b border-[var(--strong)] pb-5">
+          <h1 className="min-w-0 break-words font-sans text-2xl font-bold leading-tight tracking-normal text-[var(--fg)] sm:text-4xl">
+            {data?.entry?.title}
+          </h1>
+          <div className="flex flex-wrap items-center justify-between gap-2 font-sans text-xs tabular-nums tracking-normal text-[var(--muted)]">
+            <div className="flex flex-wrap items-center gap-3">
+              {data?.entry?.publishedAt && (
+                <span>{formatDate(data.entry.publishedAt, locale)}</span>
+              )}
+              {minutes > 0 && (
+                <span>
+                  {t.blog.minRead.replace(
+                    '{minutes}',
+                    localizeDigits(minutes, locale),
+                  )}
+                </span>
+              )}
+            </div>
+            {postsQuery.isLoading ? (
+              <div className="h-4 w-12 animate-pulse bg-[var(--line)]" />
+            ) : postsQuery.data?.data?.views ? (
+              <span>
+                {Intl.NumberFormat(meta.intlLocale).format(
+                  postsQuery.data.data.views,
+                )}{' '}
+                {t.blog.views}
+              </span>
+            ) : null}
+          </div>
           {data?.entry?.tags && (
-            <div className="flex flex-row gap-2">
+            <div className="flex flex-wrap gap-1.5 pt-1">
               {data?.entry?.tags.map((tag, i) => (
                 <Tag key={i}>{tag}</Tag>
               ))}
             </div>
           )}
-          {data?.entry?.publishedAt && (
-            <span className="text-sm font-light">
-              {format(parseISO(data?.entry?.publishedAt), 'LLLL d, yyyy')}
-            </span>
-          )}
-          <div className="flex flex-row gap-2 items-center justify-between">
-            <AnimatePresence mode="popLayout">
-              {postsQuery.isLoading ? (
-                <motion.div
-                  key="loading_views"
-                  initial={slugViewAnim.initial}
-                  animate={slugViewAnim.animate}
-                  exit={slugViewAnim.initial}
-                  transition={slugViewAnim.transition}
-                  className="animate-pulse rounded-[20px] h-[20px] w-[50px] bg-gray-200 dark:bg-white/10"
-                ></motion.div>
-              ) : (
-                postsQuery.data?.data?.views && (
-                  <motion.div
-                    key="views"
-                    initial={slugViewAnim.initial}
-                    animate={slugViewAnim.animate}
-                    exit={slugViewAnim.initial}
-                    transition={slugViewAnim.transition}
-                  >
-                    <span className="text-sm font-light my-0">
-                      {Intl.NumberFormat('en-IN').format(
-                        postsQuery.data.data.views,
-                      )}{' '}
-                      views
-                    </span>
-                  </motion.div>
-                )
-              )}
-              {data?.entry?.body.code && (
-                <motion.div
-                  key="reading_time"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.3, delay: 0.5 }}
-                >
-                  <span className="font-light text-sm my-0">
-                    {readingTime(data.entry.body.raw).text}
-                  </span>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        </div>
-        {/* hotpatch production: debug more, this should work without w-[90vw] */}
-        <div className="flex flex-col w-[90vw] md:w-auto gap-0 prose">
+        </header>
+        <div className="prose flex min-w-0 w-full max-w-none flex-col gap-0 break-words">
           <MDXContent
-            code={data?.entry?.body.code ?? ''}
+            code={data?.entry?.code ?? ''}
             components={mdxcomponents}
           />
         </div>
-        <span className="flex h-1 w-full rounded-lg bg-white dark:bg-white/5" />
-        <div className="flex flex-col gap-6">
-          <div className="flex flex-row justify-between">
-            <span className="text-4xl font-semibold">
-              {postsQuery.data?.data?.comments.length} comments.
-            </span>
-            <Button
-              tooltip={`sort comments by ${
-                sortOrder === 'asc' ? 'oldest' : 'newest'
-              } first.`}
-              className="font-light p-2"
-              onClick={() => {
-                setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
-              }}
-            >
-              {sortOrder === 'asc' ? (
-                <ArrowDown01 className="w-4 h-4" />
-              ) : (
-                <ArrowUp10 className="w-4 h-4" />
-              )}
-            </Button>
-          </div>
-          <div className="flex flex-row gap-2">
-            {session.status !== 'unauthenticated' ? (
-              <Form {...commentCreateForm}>
-                <form
-                  onSubmit={commentCreateForm.handleSubmit(onCreateComment)}
-                  className="w-full"
-                >
-                  <div className="flex flex-row gap-4 items-center w-full">
-                    <Avatar>
-                      {session.data?.user.image ? (
-                        <AvatarImage
-                          src={session.data?.user.image}
-                          alt={`${session.data?.user.username}'s photo`}
-                        />
-                      ) : null}
-                      <AvatarFallback>
-                        {session.data?.user.username}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex flex-col gap-3 w-full text-sm">
-                      <div className="flex flex-row gap-4 justify-between items-center">
-                        <span className="">@{session.data?.user.username}</span>
-                        <div className="flex flex-row gap-2">
-                          <Button
-                            type="submit"
-                            className="font-light"
-                            tooltip="post comment."
-                          >
-                            comment.
-                          </Button>
-                        </div>
-                      </div>
-                      <FormField
-                        control={commentCreateForm.control}
-                        name="comment"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormControl>
-                              <textarea
-                                className="w-full bg-[#e8e8e8] dark:bg-black/95 border-b-2 border-white dark:border-white/5 p-2 text-black dark:text-white"
-                                placeholder="write a comment...be nice :3"
-                                {...field}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-                  </div>
-                </form>
-              </Form>
-            ) : (
-              <span className="text-sm font-light">
-                <Link
-                  href={`/auth/signin?callbackUrl=${encodeURIComponent(
-                    router.asPath,
-                  )}`}
-                >
-                  sign in
-                </Link>{' '}
-                to comment.
-              </span>
-            )}
-          </div>
-          <motion.ul
-            variants={commentListAnimation}
-            initial="hidden"
-            animate="visible"
-            className="flex flex-col gap-4 w-full text-sm list-none p-0 m-0"
+        {(data.prevEntry || data.nextEntry) && (
+          <nav
+            aria-label="Adjacent posts"
+            className="grid grid-cols-1 gap-px border border-[var(--line)] bg-[var(--line)] sm:grid-cols-2"
           >
-            {postsQuery.data?.data?.comments
-              ?.sort((a, b) => {
-                // sort by descending order of createdAt: latest last
-                switch (sortOrder) {
-                  case 'asc':
-                    return a.createdAt > b.createdAt ? 1 : -1;
-                  case 'desc':
-                    return a.createdAt < b.createdAt ? 1 : -1;
-                  default:
-                    return 0;
-                }
-              })
-              .map((comment, _) => (
-                <Comment key={comment.id} comment={comment} slug={slug} />
-              ))}
-          </motion.ul>
+            {data.prevEntry ? (
+              <Link
+                href={data.prevEntry.slug}
+                className="flex flex-col gap-1 bg-[var(--bg)] p-4 transition-colors hover:bg-[var(--code-bg)]"
+              >
+                <span className="font-mono text-[10px] tracking-[0.06em] text-[var(--muted)]">
+                  ← prev
+                </span>
+                <span className="font-sans text-sm leading-snug tracking-normal text-[var(--fg)]">
+                  {data.prevEntry.title}
+                </span>
+              </Link>
+            ) : (
+              <div className="hidden bg-[var(--bg)] sm:block" />
+            )}
+            {data.nextEntry ? (
+              <Link
+                href={data.nextEntry.slug}
+                className="flex flex-col gap-1 bg-[var(--bg)] p-4 text-left transition-colors hover:bg-[var(--code-bg)] sm:text-right"
+              >
+                <span className="font-mono text-[10px] tracking-[0.06em] text-[var(--muted)]">
+                  next →
+                </span>
+                <span className="font-sans text-sm leading-snug tracking-normal text-[var(--fg)]">
+                  {data.nextEntry.title}
+                </span>
+              </Link>
+            ) : (
+              <div className="hidden bg-[var(--bg)] sm:block" />
+            )}
+          </nav>
+        )}
+        <span className="flex h-px w-full bg-[var(--strong)]" />
+        <div ref={commentsAnchorRef} className="min-h-[48px]">
+          {showComments ? (
+            <PostComments
+              slug={slug}
+              comments={postsQuery.data?.data?.comments ?? []}
+              onRefetch={() => postsQuery.refetch()}
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowComments(true)}
+              className="cursor-pointer border-b border-[var(--line)] pb-0.5 font-sans text-xs tracking-normal text-[var(--muted)] transition-colors hover:border-[var(--spot-text)] hover:text-[var(--fg)]"
+            >
+              {t.blog.commentsHeading}
+            </button>
+          )}
         </div>
       </article>
     </Page>
   );
 }
 
-export const getStaticPaths = async () => {
-  const paths = allEntries.map((entry) => ({
-    params: {
-      slug: entry._raw.flattenedPath.toLowerCase().replace(/\s+/g, '-'),
-    },
-  }));
+export const getStaticPaths = async ({ locales }: GetStaticPathsContext) => {
+  const targetLocales = locales ?? ['en'];
+  const paths = targetLocales.flatMap((locale) =>
+    allEntries.map((entry) => ({
+      params: {
+        slug: entry.slugId,
+      },
+      locale,
+    })),
+  );
 
   return {
     paths,
@@ -372,17 +349,44 @@ export const getStaticPaths = async () => {
 };
 export async function getStaticProps({
   params,
-}: GetStaticProps & { params: { slug: string } }) {
-  const entry = allEntries.find(
-    (entry) =>
-      entry._raw.flattenedPath.toLowerCase().replace(/\s+/g, '-') ===
-      params.slug,
+  locale,
+}: GetStaticPropsContext<{ slug: string }>) {
+  const activeLocale = locale ?? 'en';
+  const rawEntry = params?.slug
+    ? getEntryBySlug(params.slug, activeLocale)
+    : undefined;
+
+  const entry = rawEntry
+    ? {
+        slugId: rawEntry.slugId,
+        slug: rawEntry.slug,
+        title: rawEntry.title,
+        summary: rawEntry.summary,
+        publishedAt: rawEntry.publishedAt,
+        tags: rawEntry.tags ?? [],
+        code: rawEntry.body.code,
+        readingMinutes: rawEntry.body.raw
+          ? Math.max(1, Math.round(readingTime(rawEntry.body.raw).minutes))
+          : 0,
+      }
+    : null;
+
+  const sorted = getEntriesForLocale(activeLocale).sort(
+    (a, b) =>
+      compareDesc(new Date(a.publishedAt), new Date(b.publishedAt)) ||
+      a.slugId.localeCompare(b.slugId),
   );
+  const idx = entry ? sorted.findIndex((e) => e.slugId === entry.slugId) : -1;
+  const newer = idx > 0 ? sorted[idx - 1] : undefined;
+  const older =
+    idx >= 0 && idx < sorted.length - 1 ? sorted[idx + 1] : undefined;
 
   return {
     props: {
       data: {
-        entry: entry,
+        entry,
+        prevEntry: older ? { slug: older.slug, title: older.title } : null,
+        nextEntry: newer ? { slug: newer.slug, title: newer.title } : null,
       },
     },
   };

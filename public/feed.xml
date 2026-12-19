@@ -4,18 +4,32 @@
         <description><![CDATA[A collection of my entries on my blog.]]></description>
         <link>https://www.isitayush.dev</link>
         <image>
-            <url>https://www.isitayush.dev/favicon-96x96.png</url>
+            <url>https://www.isitayush.dev/apple-touch-icon.png</url>
             <title>Entries | Ayush Gupta</title>
             <link>https://www.isitayush.dev</link>
         </image>
         <generator>RSS for Node</generator>
-        <lastBuildDate>Mon, 22 Apr 2024 12:27:12 GMT</lastBuildDate>
+        <lastBuildDate>Sat, 19 Dec 2026 07:19:15 GMT</lastBuildDate>
         <atom:link href="https://www.isitayush.dev/feed.xml" rel="self" type="application/rss+xml"/>
-        <pubDate>Mon, 22 Apr 2024 12:27:12 GMT</pubDate>
-        <copyright><![CDATA[© 2024 Ayush Gupta]]></copyright>
+        <pubDate>Sat, 19 Dec 2026 07:19:15 GMT</pubDate>
+        <copyright><![CDATA[© 2026 Ayush Gupta]]></copyright>
+        <item>
+            <title><![CDATA[pay less for internet on private aws subnet.]]></title>
+            <description><![CDATA[a trick to save some money on private instances on aws.]]></description>
+            <link>https://www.isitayush.dev/blog/pay-less-for-internet-on-private-aws-subnet</link>
+            <guid isPermaLink="true">https://www.isitayush.dev/blog/pay-less-for-internet-on-private-aws-subnet</guid>
+            <pubDate>Thu, 13 Feb 2025 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[a subtle introduction to kubernetes.]]></title>
+            <description><![CDATA[the core mental model and a minimal 3-node local cluster.]]></description>
+            <link>https://www.isitayush.dev/blog/a-subtle-introduction-to-kubernetes</link>
+            <guid isPermaLink="true">https://www.isitayush.dev/blog/a-subtle-introduction-to-kubernetes</guid>
+            <pubDate>Sun, 02 Jun 2024 00:00:00 GMT</pubDate>
+        </item>
         <item>
             <title><![CDATA[wait..ssh can do what?]]></title>
-            <description><![CDATA[Things you could do with ssh that you weren't possbily aware of.]]></description>
+            <description><![CDATA[things you could do with ssh that you weren't possibly aware of.]]></description>
             <link>https://www.isitayush.dev/blog/ssh-can-do-what</link>
             <guid isPermaLink="true">https://www.isitayush.dev/blog/ssh-can-do-what</guid>
             <pubDate>Thu, 28 Mar 2024 00:00:00 GMT</pubDate>
@@ -35,29 +49,29 @@
             <pubDate>Fri, 29 Dec 2023 00:00:00 GMT</pubDate>
         </item>
         <item>
-            <title><![CDATA[A dive into GPG and SSH.]]></title>
-            <description><![CDATA[The blog summarizes the difference between GPG and SSH.]]></description>
+            <title><![CDATA[a dive into gpg and ssh.]]></title>
+            <description><![CDATA[the difference between gpg and ssh, and the commands you'll actually use.]]></description>
             <link>https://www.isitayush.dev/blog/ssh-vs-gpg</link>
             <guid isPermaLink="true">https://www.isitayush.dev/blog/ssh-vs-gpg</guid>
             <pubDate>Sun, 26 Mar 2023 00:00:00 GMT</pubDate>
         </item>
         <item>
-            <title><![CDATA[Why you should sign your commits with gpg.]]></title>
-            <description><![CDATA[Here we'll discuss the benfits of using gpg to sign your commits and how to set it up with github.]]></description>
+            <title><![CDATA[why you should sign your commits with gpg.]]></title>
+            <description><![CDATA[the benefits of signing commits with gpg and why git alone doesn't verify who you are.]]></description>
             <link>https://www.isitayush.dev/blog/gpg-and-singing-commits</link>
             <guid isPermaLink="true">https://www.isitayush.dev/blog/gpg-and-singing-commits</guid>
             <pubDate>Sat, 11 Mar 2023 00:00:00 GMT</pubDate>
         </item>
         <item>
-            <title><![CDATA[Should/Shouldn't I use libraries?]]></title>
-            <description><![CDATA[There is a reason why I don't use libraries often and here's why.]]></description>
+            <title><![CDATA[should/shouldn't i use libraries?]]></title>
+            <description><![CDATA[there is a reason why i don't use libraries often and here's why.]]></description>
             <link>https://www.isitayush.dev/blog/why-i-steer-away-from-libraries-when-i-can</link>
             <guid isPermaLink="true">https://www.isitayush.dev/blog/why-i-steer-away-from-libraries-when-i-can</guid>
             <pubDate>Sat, 18 Feb 2023 00:00:00 GMT</pubDate>
         </item>
         <item>
-            <title><![CDATA[Hello World <3]]></title>
-            <description><![CDATA[I sometimes write about things I'm working on.]]></description>
+            <title><![CDATA[hello world <3]]></title>
+            <description><![CDATA[i sometimes write about things i'm working on.]]></description>
             <link>https://www.isitayush.dev/blog/hello-world</link>
             <guid isPermaLink="true">https://www.isitayush.dev/blog/hello-world</guid>
             <pubDate>Wed, 08 Feb 2023 00:00:00 GMT</pubDate>

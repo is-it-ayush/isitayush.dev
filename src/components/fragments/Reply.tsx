@@ -19,6 +19,7 @@ import { postData, showAdminButton } from '@src/lib/utils';
 import { Button } from '@src/components/ui/Button';
 import type { GenericIDSchema } from './Comment';
 import { format, formatDistanceToNow } from 'date-fns';
+import { useI18n } from '@src/i18n';
 
 export const ReplyUpdateSchema = z.object({
   id: z.string().min(1, 'Id should be atleast 1 character long.'),
@@ -45,6 +46,7 @@ interface ReplyProps {
 export const Reply = ({ reply, commentId, slug }: ReplyProps) => {
   const session = useSession();
   const { toast } = useToast();
+  const { t } = useI18n();
   const queryClient = useQueryClient();
 
   // mutations
@@ -68,9 +70,13 @@ export const Reply = ({ reply, commentId, slug }: ReplyProps) => {
   async function onUpdateReply(values: ReplyUpdateSchema) {
     const res = await postReplyUpdateMutation.mutateAsync(values);
     if ('error' in res) {
-      toast({ title: 'Error', description: res.error, variant: 'destructive' });
+      toast({
+        title: t.blog.toastError,
+        description: res.error,
+        variant: 'destructive',
+      });
     } else {
-      toast({ title: 'Success', description: 'Reply updated successfully.' });
+      toast({ title: t.blog.toastSuccess, description: t.blog.replyUpdated });
       setIsReplyEditing(false);
     }
     queryClient.invalidateQueries({ queryKey: [`/api/post/${slug}`] });
@@ -81,9 +87,13 @@ export const Reply = ({ reply, commentId, slug }: ReplyProps) => {
       commentId,
     });
     if ('error' in res) {
-      toast({ title: 'Error', description: res.error, variant: 'destructive' });
+      toast({
+        title: t.blog.toastError,
+        description: res.error,
+        variant: 'destructive',
+      });
     } else {
-      toast({ title: 'Success', description: 'Reply deleted successfully.' });
+      toast({ title: t.blog.toastSuccess, description: t.blog.replyDeleted });
     }
     queryClient.invalidateQueries({ queryKey: [`/api/post/${slug}`] });
   }
@@ -135,18 +145,22 @@ export const Reply = ({ reply, commentId, slug }: ReplyProps) => {
                     // save button if replying...
                     isReplyEditing ? (
                       <Button
-                        tooltip="save reply edit."
+                        tooltip={t.blog.saveReplyTooltip}
                         className="font-light"
                         onClick={() => {
                           onUpdateReply(replyUpdateForm.getValues());
                         }}
                       >
-                        save.
+                        {t.blog.save}
                       </Button>
                     ) : null
                   }
                   <Button
-                    tooltip={isReplyEditing ? 'cancel reply.' : 'edit reply.'}
+                    tooltip={
+                      isReplyEditing
+                        ? t.blog.cancelReplyTooltip
+                        : t.blog.editReplyTooltip
+                    }
                     className="font-light"
                     onClick={() => {
                       setIsReplyEditing(!isReplyEditing);
@@ -155,19 +169,19 @@ export const Reply = ({ reply, commentId, slug }: ReplyProps) => {
                       replyUpdateForm.setValue('commentId', commentId);
                     }}
                   >
-                    {isReplyEditing ? 'cancel.' : 'edit.'}
+                    {isReplyEditing ? t.blog.cancel : t.blog.edit}
                   </Button>
                   {
                     // can't delete a reply while editing.
                     !isReplyEditing ? (
                       <Button
-                        tooltip="delete reply."
+                        tooltip={t.blog.deleteReplyTooltip}
                         className="font-light"
                         onClick={() => {
                           onDeleteReply(reply.id, commentId);
                         }}
                       >
-                        delete.
+                        {t.blog.delete}
                       </Button>
                     ) : null
                   }
@@ -203,8 +217,9 @@ export const Reply = ({ reply, commentId, slug }: ReplyProps) => {
                   <FormItem>
                     <FormControl>
                       <textarea
-                        className="w-full bg-[#e8e8e8] dark:bg-black/95 border-b-2 border-white dark:border-black p-2 text-black text dark:text-white"
-                        placeholder="write a comment..."
+                        aria-label={t.blog.editPlaceholder}
+                        className="w-full rounded-none border-b border-[var(--line)] bg-transparent p-2 font-sans text-sm text-[var(--fg)] placeholder:text-[var(--muted)] focus:border-[var(--fg)]"
+                        placeholder={t.blog.editPlaceholder}
                         {...field}
                       />
                     </FormControl>

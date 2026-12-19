@@ -1,0 +1,96 @@
+---
+title: 'ಜಿಪಿಜಿ ಮತ್ತು ಎಸ್ಎಸ್ಹೆಚ್ ಒಳಗೊಂದು ಇಣುಕುನೋಟ.'
+publishedAt: 2023-03-26
+summary: 'ಜಿಪಿಜಿ ಮತ್ತು ಎಸ್ಎಸ್ಹೆಚ್ ನಡುವಿನ ವ್ಯತ್ಯಾಸ, ಮತ್ತು ನೀವು ನಿಜವಾಗಿ ಬಳಸುವ ಆದೇಶಗಳು.'
+tags:
+  - security
+  - gpg
+  - ssh
+  - shell
+---
+
+> ಸಾರಾಂಶ;
+> ಎಸ್ಎಸ್ಹೆಚ್ = ದೂರಸ್ಥ ಯಂತ್ರಕ್ಕೆ ಸಂಪರ್ಕಿಸಿ ಶೆಲ್ ಪಡೆಯುವುದು.
+> ಜಿಪಿಜಿ = ದತ್ತಾಂಶವನ್ನು ಗೂಢಲಿಪೀಕರಿಸುವುದು ಮತ್ತು ಸಹಿ ಹಾಕುವುದು.
+
+ಎಸ್ಎಸ್ಹೆಚ್ 1995 ರಲ್ಲಿ (ಟಾಟು ಯುಲೋನೆನ್) ಹೆಲ್ಸಿಂಕಿ ವಿಶ್ವವಿದ್ಯಾಲಯದಲ್ಲಿ ನಡೆದ ಜಾಲಬಂಧ ಸ್ನಿಫಿಂಗ್ ದಾಳಿಯ ನಂತರ ಶುರುವಾಯಿತು. ಪಿಜಿಪಿ 1991 ರಲ್ಲಿ (ಫಿಲ್ ಜಿಮ್ಮರ್‌ಮ್ಯಾನ್) ಶುರುವಾಗಿ, ಓಪನ್‌ಪಿಜಿಪಿ ಆಗಿ ಪ್ರಮಾಣೀಕೃತವಾಯಿತು, ಮತ್ತು ಜಿಎನ್‌ಯು ನ ಮುಕ್ತ ಆವೃತ್ತಿ — **ಜಿಪಿಜಿ** — 1999 ರಲ್ಲಿ ಬಂತು. ಬೇರೆ ಬೇರೆ ಸಾಧನಗಳು, ಬೇರೆ ಬೇರೆ ಕೆಲಸಗಳು.
+
+### ಎಸ್ಎಸ್ಹೆಚ್.
+
+ಎಸ್ಎಸ್ಹೆಚ್ ಒಂದು ಶಿಷ್ಟಾಚಾರ (ಓಪನ್‌ಎಸ್ಎಸ್ಹೆಚ್ ಸಾಮಾನ್ಯ ಆವೃತ್ತಿ), ಟರ್ಮಿನಲ್ ಮೂಲಕ ದೂರಸ್ಥ ಯಂತ್ರಗಳನ್ನು ನಿರ್ವಹಿಸಲು.
+
+```sh
+# client: generate a keypair
+ssh-keygen -b 4096
+
+# copy ~/.ssh/id_rsa.pub into ~/.ssh/authorized_keys on the server
+# (on debian server: sudo apt install openssh-server && sudo systemctl restart ssh)
+# (on windows: enable openssh server in optional features, keys go in %programdata%\ssh\authorized_keys)
+
+ssh user@server
+```
+
+ನನ್ನ 3 ದಿನ ತಿಂದುಹಾಕಿದ ವಿಂಡೋಸ್ ತೊಂದರೆ: ಆಡಳಿತ ಪವರ್‌ಶೆಲ್‌ನಲ್ಲಿ ನಿಮ್ಮ ನಿಖರವಾದ ಡೊಮೇನ್/ಬಳಕೆದಾರರ ಹೆಸರನ್ನು ಪರೀಕ್ಷಿಸಿ, ಬ್ಯಾಕ್‌ಸ್ಲ್ಯಾಶ್ ಎಸ್ಕೇಪ್ ಮಾಡಿ (`ssh DOMAIN\\USERNAME@server`):
+
+```powershell
+[System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+```
+
+### ಜಿಪಿಜಿ.
+
+ಜಿಪಿಜಿ ಅಸಮ್ಮಿತ ಕೀಲಿ ಜೋಡಿಗಳನ್ನು ಬಳಸುತ್ತದೆ: ಅದು ನೀವೇ ಅಂತ ಜನರಿಗೆ ಗೊತ್ತಾಗೋಕೆ ನಿಮ್ಮ **ಸಾರ್ವಜನಿಕ ಕೀಲಿ** ಹಂಚಿಕೊಳ್ಳಿ, ನಿಮ್ಮ **ಖಾಸಗಿ ಕೀಲಿ** ಯನ್ನು ಪ್ರಾಣದ ತರಹ ಕಾಪಾಡಿಕೊಳ್ಳಿ.
+
+```sh
+# install: `sudo apt install gnupg` (debian) or gpg4win (windows)
+
+# generate a keypair (use 4096 bits, set an expiry, strong passphrase)
+gpg --full-generate-key
+
+# list keys / grab your long key id
+gpg --list-secret-keys --keyid-format LONG | grep pub
+
+# publish / search / import via a keyserver (keys.openpgp.org, keyserver.ubuntu.com)
+gpg --keyserver hkps://keys.openpgp.org --send-keys <key-id>
+gpg --keyserver hkps://keys.openpgp.org --search-keys <email>
+gpg --keyserver hkps://keys.openpgp.org --recv-keys <other-key-id>
+```
+
+#### ಗೂಢಲಿಪೀಕರಣ ಮತ್ತು ವಿಗೂಢೀಕರಣ.
+
+```sh
+gpg --encrypt -r <key-id-or-email> secret.txt   # outputs secret.txt.gpg
+gpg --decrypt secret.txt.gpg
+
+# pipe text directly without creating a file
+echo "secret" | gpg --encrypt -r <key-id-or-email>
+echo "<encrypted>" | gpg --decrypt
+```
+
+#### ಸಹಿ ಹಾಕು ಮತ್ತು ದೃಢೀಕರಣ.
+
+```sh
+gpg --sign hello.txt
+gpg --verify hello.txt.gpg
+```
+
+#### ಉಪಯುಕ್ತ ಫ್ಲ್ಯಾಗ್‌ಗಳು.
+
+| ಫ್ಲ್ಯಾಗ್        | ಏನು ಮಾಡುತ್ತದೆ                                  |
+| --------------- | ---------------------------------------------- |
+| `--armor`       | ದ್ವಿಮಾನ ಬದಲಿಗೆ ಎಎಸ್‌ಸಿಐಐ ಔಟ್‌ಪುಟ್ ಕೊಡುತ್ತದೆ    |
+| `--output`      | ಫಲಿತಾಂಶವನ್ನು ನಿರ್ದಿಷ್ಟ ಕಡತಕ್ಕೆ ಬರೆಯುತ್ತದೆ      |
+| `--detach-sign` | ಡಿಜಿಟಲ್ ಸಹಿಯನ್ನು ಬೇರೆ ಕಡತಕ್ಕೆ ಬರೆಯುತ್ತದೆ       |
+| `--clearsign`   | ಇನ್‌ಲೈನ್ ಸಹಿಯ ಜೊತೆ ಪಠ್ಯ ಓದಲು ಸಿಗುವಂತೆ ಇಡುತ್ತದೆ |
+
+### ಬೋನಸ್.
+
+ಜಿಪಿಜಿ ಪರೀಕ್ಷಿಸುತ್ತಿದ್ದಾಗ ಹೇಗೋ ಜಡ್‌ಎಸ್‌ಎಚ್ ಮುರಿದುಹೋಯಿತು.
+
+<Image
+  src="/assets/ssh-vs-gpg/bugged_zsh.png"
+  alt="ಅದು ಹಕ್ಕಿನಾ? ವಿಮಾನನಾ? ಅಲ್ಲ, ಅದು ಬಫರ್ ಓವರ್‌ಫ್ಲೋ! (ಅನ್ಸುತ್ತೆ)."
+  width={800}
+  height={400}
+/>
+
+ಇನ್ನಷ್ಟು ತಿಳಿಯಲು [ಜಿಎನ್‌ಯು ಗೌಪ್ಯತಾ ಕೈಪಿಡಿ](https://www.gnupg.org/gph/en/manual.html), ಈ [ಜಿಪಿಜಿ ಕಿರು ಕೈಪಿಡಿ](https://gock.net/blog/2020/gpg-cheat-sheet/) ನೋಡಿ, ಅಥವಾ ಸುಮ್ಮನೆ `man gpg` / `man ssh` ಹೊಡೆಯಿರಿ. ಜೊತೆಗೆ [ಜಿಪಿಜಿ ಯಿಂದ ಗಿಟ್ ಕಮಿಟ್‌ಗಳಿಗೆ ಸಹಿ ಹಾಕುವುದು](/blog/gpg-and-singing-commits) ಮತ್ತು [ಕೆಲವು ಎಸ್ಎಸ್ಹೆಚ್ ತಂತ್ರಗಳು](/blog/ssh-can-do-what) ಕೂಡ ನೋಡಿ. ಓದಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು. bbye {'<'}3

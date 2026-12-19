@@ -8,14 +8,36 @@ if (!process.env.VELITE_STARTED && process.argv.includes('dev')) {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  i18n: {
+    locales: ['en', 'hi', 'bn', 'mr', 'te', 'ta', 'gu', 'kn', 'ml', 'pa'],
+    defaultLocale: 'en',
+    localeDetection: false,
+  },
   images: {
     unoptimized: true,
   },
   headers: () => {
     return Promise.resolve([
       {
-        source: '/(.*)',
+        source: '/',
         headers: securityHeaders,
+      },
+      {
+        source: '/:path*',
+        headers: securityHeaders,
+      },
+      {
+        source: '/gpg',
+        headers: [
+          {
+            key: 'Content-Type',
+            value: 'text/plain; charset=utf-8',
+          },
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=86400',
+          },
+        ],
       },
     ]);
   },
@@ -31,13 +53,17 @@ const nextConfig = {
 
 // https://nextjs.org/docs/advanced-features/security-headers
 const ContentSecurityPolicy = `
-    default-src 'self' analytics.umami.is;
-    script-src 'self' 'unsafe-eval' 'unsafe-inline' analytics.umami.is;
+    default-src 'self' https://static.cloudflareinsights.com;
+    script-src 'self' 'unsafe-eval' 'unsafe-inline' https://static.cloudflareinsights.com;
     style-src 'self' 'unsafe-inline';
     img-src * blob: data:;
     media-src 'none';
-    connect-src *;
+    connect-src 'self' https://cloudflareinsights.com https://static.cloudflareinsights.com;
     font-src 'self';
+    base-uri 'self';
+    object-src 'none';
+    frame-ancestors 'none';
+    form-action 'self';
 `;
 
 const securityHeaders = [
@@ -75,6 +101,11 @@ const securityHeaders = [
   {
     key: 'Permissions-Policy',
     value: 'camera=(), microphone=(), geolocation=()',
+  },
+  // https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cross-Origin-Opener-Policy
+  {
+    key: 'Cross-Origin-Opener-Policy',
+    value: 'same-origin',
   },
 ];
 

@@ -1,0 +1,96 @@
+---
+title: a dive into gpg and ssh.
+publishedAt: 2023-03-26
+summary: the difference between gpg and ssh, and the commands you'll actually use.
+tags:
+  - security
+  - gpg
+  - ssh
+  - shell
+---
+
+> tldr;
+> ssh = connect to a remote machine and get a shell.
+> gpg = encrypt and sign data.
+
+ssh started in 1995 (tatu ylönen) after a network sniffing attack at university of helsinki. pgp started in 1991 (phil zimmermann), got standardized as openpgp, and gnu's free implementation — **gpg** — shipped in 1999. different tools, different jobs.
+
+### ssh.
+
+ssh is a protocol (openssh is the common implementation) for managing remote machines over a terminal.
+
+```sh
+# client: generate a keypair
+ssh-keygen -b 4096
+
+# copy ~/.ssh/id_rsa.pub into ~/.ssh/authorized_keys on the server
+# (on debian server: sudo apt install openssh-server && sudo systemctl restart ssh)
+# (on windows: enable openssh server in optional features, keys go in %programdata%\ssh\authorized_keys)
+
+ssh user@server
+```
+
+windows gotcha that cost me 3 days: check your exact domain/username in admin powershell and escape the backslash (`ssh DOMAIN\\USERNAME@server`):
+
+```powershell
+[System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+```
+
+### gpg.
+
+gpg uses asymmetric keypairs: share your **public key** so people know it's you, guard your **private key** with your life.
+
+```sh
+# install: `sudo apt install gnupg` (debian) or gpg4win (windows)
+
+# generate a keypair (use 4096 bits, set an expiry, strong passphrase)
+gpg --full-generate-key
+
+# list keys / grab your long key id
+gpg --list-secret-keys --keyid-format LONG | grep pub
+
+# publish / search / import via a keyserver (keys.openpgp.org, keyserver.ubuntu.com)
+gpg --keyserver hkps://keys.openpgp.org --send-keys <key-id>
+gpg --keyserver hkps://keys.openpgp.org --search-keys <email>
+gpg --keyserver hkps://keys.openpgp.org --recv-keys <other-key-id>
+```
+
+#### encrypt & decrypt.
+
+```sh
+gpg --encrypt -r <key-id-or-email> secret.txt   # outputs secret.txt.gpg
+gpg --decrypt secret.txt.gpg
+
+# pipe text directly without creating a file
+echo "secret" | gpg --encrypt -r <key-id-or-email>
+echo "<encrypted>" | gpg --decrypt
+```
+
+#### sign & verify.
+
+```sh
+gpg --sign hello.txt
+gpg --verify hello.txt.gpg
+```
+
+#### handy flags.
+
+| flag            | what it does                                |
+| --------------- | ------------------------------------------- |
+| `--armor`       | output ascii instead of binary              |
+| `--output`      | write result to a specific file             |
+| `--detach-sign` | write the signature into a separate file    |
+| `--clearsign`   | keep text readable with an inline signature |
+
+### bonus.
+
+while testing gpg i somehow broke zsh.
+
+<Image
+  src="/assets/ssh-vs-gpg/bugged_zsh.png"
+  alt="is it a bird? is it a plane? no, it's buffer overflow! (i guess)."
+  width={800}
+  height={400}
+/>
+
+for more, check the [gnu privacy handbook](https://www.gnupg.org/gph/en/manual.html), this [gpg cheatsheet](https://gock.net/blog/2020/gpg-cheat-sheet/), or just `man gpg` / `man ssh`. also see [signing git commits with gpg](/blog/gpg-and-singing-commits) and [a few ssh tricks](/blog/ssh-can-do-what). thanks for reading. bbye {'<'}3

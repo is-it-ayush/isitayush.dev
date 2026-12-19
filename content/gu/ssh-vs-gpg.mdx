@@ -1,0 +1,96 @@
+---
+title: 'જીપીજી અને એસએસએચ પર ઊંડાણપૂર્વકની નજર.'
+publishedAt: 2023-03-26
+summary: 'જીપીજી અને એસએસએચ વચ્ચેનો તફાવત, અને એ આદેશો જે તમે સાચે વાપરશો.'
+tags:
+  - security
+  - gpg
+  - ssh
+  - shell
+---
+
+> સારાંશ;
+> એસએસએચ = દૂરસ્થ યંત્ર સાથે જોડાઈને શેલ મેળવવું.
+> જીપીજી = ડેટા કૂટલેખિત કરવો અને હસ્તાક્ષર કરવા.
+
+હેલસિંકી વિશ્વવિદ્યાલયમાં એક જાળ સૂંઘવાના હુમલા પછી 1995 માં એસએસએચ ની શરૂઆત થઈ (તાતુ ય્લોનેન). પીજીપી 1991 માં શરૂ થયું (ફિલ ઝિમરમેન), ઓપનપીજીપી તરીકે માનક બન્યું, અને જીએનયુ નું નિઃશુલ્ક સંસ્કરણ — **જીપીજી** — 1999 માં આવ્યું. અલગ સાધનો, અલગ કામ.
+
+### એસએસએચ.
+
+એસએસએચ એક પ્રોટોકોલ છે (ઓપનએસએસએચ સૌથી સામાન્ય અમલીકરણ છે) જે ટર્મિનલ પરથી દૂરસ્થ યંત્ર સંચાલિત કરવા માટે વપરાય છે.
+
+```sh
+# client: generate a keypair
+ssh-keygen -b 4096
+
+# copy ~/.ssh/id_rsa.pub into ~/.ssh/authorized_keys on the server
+# (on debian server: sudo apt install openssh-server && sudo systemctl restart ssh)
+# (on windows: enable openssh server in optional features, keys go in %programdata%\ssh\authorized_keys)
+
+ssh user@server
+```
+
+વિન્ડોઝની એક ખાસ વાત જેના લીધે મારા 3 દિવસ બગડ્યા: પ્રશાસક પાવરશેલમાં તમારું સાચું ડોમેન/વપરાશકર્તાનામ ચકાસો અને બેકસ્લેશને એસ્કેપ કરો (`ssh DOMAIN\\USERNAME@server`):
+
+```powershell
+[System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+```
+
+### જીપીજી.
+
+જીપીજી અસમમિત કૂંચી જોડીઓ વાપરે છે: તમારી **સાર્વજનિક કૂંચી** વહેંચો જેથી લોકોને ખબર પડે કે એ તમે છો, અને તમારી **ખાનગી કૂંચી** ને જીવની જેમ સાચવી રાખો.
+
+```sh
+# install: `sudo apt install gnupg` (debian) or gpg4win (windows)
+
+# generate a keypair (use 4096 bits, set an expiry, strong passphrase)
+gpg --full-generate-key
+
+# list keys / grab your long key id
+gpg --list-secret-keys --keyid-format LONG | grep pub
+
+# publish / search / import via a keyserver (keys.openpgp.org, keyserver.ubuntu.com)
+gpg --keyserver hkps://keys.openpgp.org --send-keys <key-id>
+gpg --keyserver hkps://keys.openpgp.org --search-keys <email>
+gpg --keyserver hkps://keys.openpgp.org --recv-keys <other-key-id>
+```
+
+#### કૂટલેખન અને વિકૂટન.
+
+```sh
+gpg --encrypt -r <key-id-or-email> secret.txt   # outputs secret.txt.gpg
+gpg --decrypt secret.txt.gpg
+
+# pipe text directly without creating a file
+echo "secret" | gpg --encrypt -r <key-id-or-email>
+echo "<encrypted>" | gpg --decrypt
+```
+
+#### હસ્તાક્ષર અને સત્યાપન.
+
+```sh
+gpg --sign hello.txt
+gpg --verify hello.txt.gpg
+```
+
+#### કામના ધ્વજો.
+
+| ધ્વજ            | શું કરે છે                                           |
+| --------------- | ---------------------------------------------------- |
+| `--armor`       | દ્વિઆધારી ને બદલે આસ્કી આઉટપુટ આપે છે                |
+| `--output`      | પરિણામ કોઈ ચોક્કસ ફાઇલમાં લખે છે                     |
+| `--detach-sign` | હસ્તાક્ષરને અલગ ફાઇલમાં લખે છે                       |
+| `--clearsign`   | ઇનલાઇન હસ્તાક્ષર સાથે લખાણને વાંચી શકાય એવું રાખે છે |
+
+### વધારાનું.
+
+જીપીજી ચકાસતી વખતે મેં કોઈક રીતે મારું ઝેડએસએચ તોડી નાખ્યું.
+
+<Image
+  src="/assets/ssh-vs-gpg/bugged_zsh.png"
+  alt="એ પક્ષી છે? પ્લેન છે? ના, એ બફર ઓવરફ્લો છે! (મને લાગે છે)."
+  width={800}
+  height={400}
+/>
+
+વધારે જાણવા માટે [જીએનયુ ગોપનીયતા માર્ગદર્શિકા](https://www.gnupg.org/gph/en/manual.html), આ [જીપીજી સંક્ષિપ્ત માર્ગદર્શિકા](https://gock.net/blog/2020/gpg-cheat-sheet/), અથવા બસ `man gpg` / `man ssh` જુઓ. સાથે [જીપીજી થી ગિટ કમિટ્સ પર હસ્તાક્ષર કરવા](/blog/gpg-and-singing-commits) અને [થોડી એસએસએચ યુક્તિઓ](/blog/ssh-can-do-what) પણ વાંચો. વાંચવા બદલ આભાર. બાય {'<'}3

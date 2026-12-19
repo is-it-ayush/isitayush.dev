@@ -1,0 +1,30 @@
+---
+title: pay less for internet on private aws subnet.
+publishedAt: 2025-02-13
+summary: a trick to save some money on private instances on aws.
+tags:
+  - aws
+  - nat
+  - network
+---
+
+aws is pricey for small and medium teams. here's a trick i picked up while messing around with it last year.
+
+### problem.
+
+say you have a vpc (`10.0.0.0/16`) with a public subnet (`10.0.0.0/24`) and a private subnet (`10.16.0.0/24`). public instances get a public ip and reach the internet; private instances are **air-gapped** by default.
+
+aws's default fix is a _managed nat gateway_, which runs ~**41 usd/month** (~**492 usd/year**) in `ap-south-1`.
+
+### solution.
+
+use [fck-nat](https://fck-nat.dev/) — it runs a tiny `t4g.nano` proxy instance for outbound traffic from your private subnet. [manual web console guide here](https://fck-nat.dev/stable/deploying/#manual-web-console) (also covers terraform & cloudformation).
+
+> try the manual setup once so you actually see how the traffic flows.
+
+a `t4g.nano` costs ~**1 usd/month** (~**12 usd/year**). that's ~**480 usd/year** saved (~**97.5%**). yipeeeee!!
+
+### bonus tips.
+
+1. run multiple fck-nat instances across availability zones for high availability (haven't experimented with it yet, but it should work).
+2. you can also use it as a bastion host to reach private instances from your laptop — works flawlessly.

@@ -2,7 +2,8 @@
 
 - [x] migrate off vercel to cloudflare workers (opennext), keeping docker support
 - [x] pre-generate static og images at build time
-- [x] remove `@vercel/speed-insights` and `@vercel/og`
+- [x] remove `@vercel/speed-insights`, `@vercel/og`, and umami analytics
+- [x] shorten readme and existing blog posts
 
 ### april - 24
 

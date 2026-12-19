@@ -1,0 +1,96 @@
+---
+title: 'জিপিজি আর এসএসএইচের ভেতরের কথা.'
+publishedAt: 2023-03-26
+summary: 'জিপিজি আর এসএসএইচের মধ্যে পার্থক্য, আর যে কমান্ডগুলো তোমার আসলেই কাজে লাগবে।'
+tags:
+  - security
+  - gpg
+  - ssh
+  - shell
+---
+
+> ছোট্ট সারসংক্ষেপ;
+> এসএসএইচ = রিমোট মেশিনে সংযুক্ত হয়ে শেল নেওয়া।
+> জিপিজি = উপাত্ত গুপ্তসংকেতিত আর স্বাক্ষর করা।
+
+১৯৯৫ সালে হেলসিঙ্কি বিশ্ববিদ্যালয়ে একটা জালক্রম (নেটওয়ার্ক) স্নিফিং আক্রমণের পর এসএসএইচের জন্ম (তাতু ইলোনেন)। পিজিপি শুরু হয়েছিল ১৯৯১ সালে (ফিল জিমারম্যান), পরে ওপেনপিজিপি হিসেবে মানদণ্ডে পরিণত হয়, আর গনুর বিনামূল্যের সংস্করণ — **জিপিজি** — আসে ১৯৯৯ সালে। আলাদা টুল, আলাদা কাজ।
+
+### এসএসএইচ.
+
+এসএসএইচ হলো একটা প্রোটোকল (ওপেনএসএসএইচ হলো সবচেয়ে চালু বাস্তবায়ন), যেটা দিয়ে টার্মিনালে বসে রিমোট মেশিন পরিচালনা করা যায়।
+
+```sh
+# client: generate a keypair
+ssh-keygen -b 4096
+
+# copy ~/.ssh/id_rsa.pub into ~/.ssh/authorized_keys on the server
+# (on debian server: sudo apt install openssh-server && sudo systemctl restart ssh)
+# (on windows: enable openssh server in optional features, keys go in %programdata%\ssh\authorized_keys)
+
+ssh user@server
+```
+
+উইন্ডোজের একটা ঝামেলা যেটা আমার ৩ দিন খেয়ে নিয়েছিল: প্রশাসক পাওয়ারশেলে গিয়ে নিজের ঠিক ডোমেইন/ব্যবহারকারীর নাম দেখে নাও আর ব্যাকস্ল্যাশটা এস্কেপ করো (`ssh DOMAIN\\USERNAME@server`):
+
+```powershell
+[System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+```
+
+### জিপিজি.
+
+জিপিজি অপ্রতিসম চাবি-জোড়া ব্যবহার করে: নিজের **সর্বজনীন চাবি** সবাইকে দাও যাতে লোকে চিনতে পারে এটা তুমি, আর **ব্যক্তিগত চাবি**-টা প্রাণের মতো সামলে রাখো।
+
+```sh
+# install: `sudo apt install gnupg` (debian) or gpg4win (windows)
+
+# generate a keypair (use 4096 bits, set an expiry, strong passphrase)
+gpg --full-generate-key
+
+# list keys / grab your long key id
+gpg --list-secret-keys --keyid-format LONG | grep pub
+
+# publish / search / import via a keyserver (keys.openpgp.org, keyserver.ubuntu.com)
+gpg --keyserver hkps://keys.openpgp.org --send-keys <key-id>
+gpg --keyserver hkps://keys.openpgp.org --search-keys <email>
+gpg --keyserver hkps://keys.openpgp.org --recv-keys <other-key-id>
+```
+
+#### গুপ্তসংকেতন ও বিকূটন.
+
+```sh
+gpg --encrypt -r <key-id-or-email> secret.txt   # outputs secret.txt.gpg
+gpg --decrypt secret.txt.gpg
+
+# pipe text directly without creating a file
+echo "secret" | gpg --encrypt -r <key-id-or-email>
+echo "<encrypted>" | gpg --decrypt
+```
+
+#### স্বাক্ষর ও যাচাইকরণ.
+
+```sh
+gpg --sign hello.txt
+gpg --verify hello.txt.gpg
+```
+
+#### কাজের কিছু ফ্ল্যাগ.
+
+| ফ্ল্যাগ         | কী কাজ করে                                |
+| --------------- | ----------------------------------------- |
+| `--armor`       | দ্বি-আধারীর বদলে অ্যাসকি আউটপুট দেয়      |
+| `--output`      | নির্দিষ্ট একটা ফাইলে ফলাফল লেখে           |
+| `--detach-sign` | স্বাক্ষরটা আলাদা একটা ফাইলে লেখে          |
+| `--clearsign`   | ইনলাইন স্বাক্ষরসহ পাঠ্যটা পড়ার মতোই রাখে |
+
+### বোনাস.
+
+জিপিজি পরীক্ষা করতে গিয়ে কীভাবে যেন জেডএসএইচ-টাকেই ভেঙে ফেললাম।
+
+<Image
+  src="/assets/ssh-vs-gpg/bugged_zsh.png"
+  alt="ওটা কি পাখি? নাকি প্লেন? না, ওটা বাফার ওভারফ্লো! (সম্ভবত)।"
+  width={800}
+  height={400}
+/>
+
+আরও জানতে দেখে নাও [গনু প্রাইভেসি হ্যান্ডবুক](https://www.gnupg.org/gph/en/manual.html), এই [জিপিজি চিটশিট](https://gock.net/blog/2020/gpg-cheat-sheet/), অথবা সোজা `man gpg` / `man ssh`। সাথে আরও দেখো [জিপিজি দিয়ে গিট কমিট স্বাক্ষর করা](/blog/gpg-and-singing-commits) আর [এসএসএইচের কয়েকটা দারুণ কৌশল](/blog/ssh-can-do-what)। পড়ার জন্য ধন্যবাদ। bbye {'<'}3

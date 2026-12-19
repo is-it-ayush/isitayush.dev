@@ -4,6 +4,37 @@ import rehypeSlug from 'rehype-slug';
 import remarkGfm from 'remark-gfm';
 import { defineCollection, defineConfig, s } from 'velite';
 
+/**
+ * Promotes heading levels when a post jumps from page h1 directly to h3 (no h2),
+ * keeping semantic heading order valid across all localized posts.
+ */
+function rehypeNormalizeHeadings() {
+  return (/** @type {any} */ tree) => {
+    /** @type {any[]} */
+    const headings = [];
+    const walk = (/** @type {any} */ node) => {
+      if (!node) return;
+      if (node.type === 'element' && /^h[2-6]$/.test(node.tagName)) {
+        headings.push(node);
+      }
+      if (Array.isArray(node.children)) {
+        for (const child of node.children) walk(child);
+      }
+    };
+    walk(tree);
+    if (headings.length === 0) return;
+    const minLevel = Math.min(
+      ...headings.map((h) => Number(h.tagName.slice(1))),
+    );
+    const shift = minLevel - 2;
+    if (shift <= 0) return;
+    for (const h of headings) {
+      const next = Math.max(2, Number(h.tagName.slice(1)) - shift);
+      h.tagName = `h${next}`;
+    }
+  };
+}
+
 const entries = defineCollection({
   name: 'Entry',
   pattern: '**/*.mdx',
@@ -18,12 +49,20 @@ const entries = defineCollection({
       raw: s.raw(),
       code: s.mdx(),
     })
-    .transform(({ path, raw, code, ...entry }) => ({
-      ...entry,
-      slug: `/blog/${path.toLowerCase().replace(/\s+/g, '-')}`,
-      body: { raw, code },
-      _raw: { flattenedPath: path },
-    })),
+    .transform(({ path, raw, code, ...entry }) => {
+      const slashIdx = path.indexOf('/');
+      const locale = slashIdx === -1 ? 'en' : path.slice(0, slashIdx);
+      const stem = slashIdx === -1 ? path : path.slice(slashIdx + 1);
+      const slugId = stem.toLowerCase().replace(/\s+/g, '-');
+      return {
+        ...entry,
+        locale,
+        slugId,
+        slug: `/blog/${slugId}`,
+        body: { raw, code },
+        _raw: { flattenedPath: stem },
+      };
+    }),
 });
 
 export default defineConfig({
@@ -38,13 +77,14 @@ export default defineConfig({
   mdx: {
     remarkPlugins: [remarkGfm],
     rehypePlugins: [
+      rehypeNormalizeHeadings,
       rehypeSlug,
       [
         rehypePrettyCode,
         {
           theme: {
             dark: 'vitesse-dark',
-            light: 'vitesse-light',
+            light: 'github-light-high-contrast',
           },
           onVisitLine(/** @type {any} */ node) {
             // Prevent lines from collapsing in `display: grid` mode, and allow empty
@@ -66,6 +106,8 @@ export default defineConfig({
         {
           properties: {
             className: ['anchor'],
+            ariaHidden: 'true',
+            tabIndex: -1,
           },
         },
       ],

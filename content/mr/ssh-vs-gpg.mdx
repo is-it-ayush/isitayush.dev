@@ -1,0 +1,96 @@
+---
+title: 'जीपीजी आणि एसएसएचमधला थोडक्यात प्रवास.'
+publishedAt: 2023-03-26
+summary: 'जीपीजी आणि एसएसएचमधला फरक, आणि ज्या कमांड्स तुम्ही खरंच वापराल.'
+tags:
+  - security
+  - gpg
+  - ssh
+  - shell
+---
+
+> थोडक्यात;
+> एसएसएच = दूरस्थ मशीनशी जोडून शेल मिळवणे.
+> जीपीजी = माहिती कूटबद्ध करणे आणि डिजिटल स्वाक्षरी करणे.
+
+हेलसिंकी विद्यापीठात झालेल्या एका जाळे (नेटवर्क) स्निफिंग हल्ल्यानंतर १९९५ मध्ये एसएसएचची सुरुवात झाली (टाटू यलोनेन). पीजीपी १९९१ मध्ये आले (फिल झिमरमन), त्याचे ओपनपीजीपी म्हणून मानकीकरण झाले, आणि ग्नूची मुक्त आवृत्ती — **जीपीजी** — १९९९ मध्ये आली. वेगळी साधने, वेगळी कामे.
+
+### एसएसएच.
+
+टर्मिनलवरून दूरस्थ मशीन्स व्यवस्थापित करण्यासाठी एसएसएच हा एक प्रोटोकॉल आहे (ओपनएसएसएच ही त्याची नेहमीची आवृत्ती).
+
+```sh
+# client: generate a keypair
+ssh-keygen -b 4096
+
+# copy ~/.ssh/id_rsa.pub into ~/.ssh/authorized_keys on the server
+# (on debian server: sudo apt install openssh-server && sudo systemctl restart ssh)
+# (on windows: enable openssh server in optional features, keys go in %programdata%\ssh\authorized_keys)
+
+ssh user@server
+```
+
+विंडोजची एक गोम जिने माझे ३ दिवस खाल्ले: अ‍ॅडमिन पॉवरशेलमध्ये तुमचे नेमके डोमेन/वापरकर्तानाव तपासा आणि बॅकस्लॅश एस्केप करा (`ssh DOMAIN\\USERNAME@server`):
+
+```powershell
+[System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+```
+
+### जीपीजी.
+
+जीपीजी हे असममित किल्लीजोड्या वापरते: तुमची **सार्वजनिक किल्ली** लोकांना द्या म्हणजे तुम्ही कोण आहात ते कळेल, आणि तुमची **खाजगी किल्ली** जीवापाड जपून ठेवा.
+
+```sh
+# install: `sudo apt install gnupg` (debian) or gpg4win (windows)
+
+# generate a keypair (use 4096 bits, set an expiry, strong passphrase)
+gpg --full-generate-key
+
+# list keys / grab your long key id
+gpg --list-secret-keys --keyid-format LONG | grep pub
+
+# publish / search / import via a keyserver (keys.openpgp.org, keyserver.ubuntu.com)
+gpg --keyserver hkps://keys.openpgp.org --send-keys <key-id>
+gpg --keyserver hkps://keys.openpgp.org --search-keys <email>
+gpg --keyserver hkps://keys.openpgp.org --recv-keys <other-key-id>
+```
+
+#### कूटलेखन आणि विकूटन.
+
+```sh
+gpg --encrypt -r <key-id-or-email> secret.txt   # outputs secret.txt.gpg
+gpg --decrypt secret.txt.gpg
+
+# pipe text directly without creating a file
+echo "secret" | gpg --encrypt -r <key-id-or-email>
+echo "<encrypted>" | gpg --decrypt
+```
+
+#### स्वाक्षरी आणि पडताळणी.
+
+```sh
+gpg --sign hello.txt
+gpg --verify hello.txt.gpg
+```
+
+#### उपयोगी फ्लॅग्ज.
+
+| फ्लॅग           | काय करतो                                   |
+| --------------- | ------------------------------------------ |
+| `--armor`       | द्विआधारी ऐवजी आस्कीमध्ये आउटपुट देतो      |
+| `--output`      | निकाल एका ठराविक फाईलमध्ये लिहितो          |
+| `--detach-sign` | स्वाक्षरी एका वेगळ्या फाईलमध्ये लिहितो     |
+| `--clearsign`   | इनलाइन स्वाक्षरीसह मजकूर वाचण्याजोगा ठेवतो |
+
+### अतिरिक्त.
+
+जीपीजी तपासताना मी कसे तरी करून माझे झेडएसएच मोडून टाकले.
+
+<Image
+  src="/assets/ssh-vs-gpg/bugged_zsh.png"
+  alt="हा पक्षी आहे का? विमान आहे का? नाही, हा बफर ओव्हरफ्लो आहे! (मला वाटते)."
+  width={800}
+  height={400}
+/>
+
+अधिक माहितीसाठी [ग्नू प्रायव्हसी हँडबुक](https://www.gnupg.org/gph/en/manual.html), हे [जीपीजी चीटशीट](https://gock.net/blog/2020/gpg-cheat-sheet/), किंवा थेट `man gpg` / `man ssh` बघा. सोबत [जीपीजीने गिट कमिट्सवर स्वाक्षरी करणे](/blog/gpg-and-singing-commits) आणि [एसएसएचच्या काही युक्त्या](/blog/ssh-can-do-what) पण वाचा. वाचल्याबद्दल धन्यवाद. बाय {'<'}3
