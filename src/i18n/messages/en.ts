@@ -39,6 +39,10 @@ const messages: Messages = {
     signInWith: 'sign in with {provider}.',
   },
   home: {
+    nativeName: 'ayush',
+    ribbon: 'ayush · circuits · hardware',
+    domains: 'circuits · hardware · systems',
+    allPosts: 'all {count} →',
     bio: "hi, i'm ayush. i build across systems, infra, software & hardware — and the other times i overthink. i like cats, code, maths, philosophy & exurb1a vids on youtube. you'll find my blogs & projects here. 🖤",
     ageTooltip: 'it never pauses.',
     copyGpgTooltip: 'copy gpg import command.',
@@ -110,6 +114,20 @@ const messages: Messages = {
       fa: "I wrote a 'terminal' based password manager entirely in rust within 3 days. It uses gpg to encrypt and decrypt the underlying stores. I've been really liking rust & quite possibly build more with it.",
       ginti:
         "I wrote 'ginti.' to visualize different number systems with the analogy of a digit lock. At it's core, it just a counting app but has a visual sense to it. 'ginti.' supports binary (base 2), octal (base 8), decimal (base 10) and hexadecimal (base 16). I really enjoyed working on this project and it took me around 16 hours to write it.",
+      padkosh:
+        "look up cstt's standard hindi terms for english technical words.",
+      protocolVisualizer:
+        'interactive packet-flow visualizer for popular transmission protocols.',
+      duoAgenticWorkflow:
+        'prompt files and an mcp server pairing director and implementor agents.',
+      gati: 'open-source, local-first website analysis toolkit.',
+      avrSandbox:
+        'bare-metal experiments and firmware sandbox for 8-bit avr microcontrollers.',
+      tensor: 'c library for simd-accelerated tensor operations.',
+      hotpocket: 'a raw http web server built from scratch in rust.',
+      rustFr: 'a simple, non-self-describing data-interchange format crate.',
+      j1407b: 'a toy linux container runtime written in rust.',
+      toyos: 'a minimal toy operating system built in rust.',
     },
   },
   errors: {

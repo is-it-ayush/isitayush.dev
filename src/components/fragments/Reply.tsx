@@ -217,7 +217,8 @@ export const Reply = ({ reply, commentId, slug }: ReplyProps) => {
                   <FormItem>
                     <FormControl>
                       <textarea
-                        className="w-full bg-[#e8e8e8] dark:bg-black/95 border-b-2 border-white dark:border-black p-2 text-black text dark:text-white"
+                        aria-label={t.blog.editPlaceholder}
+                        className="w-full rounded-none border-b border-[var(--line)] bg-transparent p-2 font-sans text-sm text-[var(--fg)] placeholder:text-[var(--muted)] focus:border-[var(--fg)]"
                         placeholder={t.blog.editPlaceholder}
                         {...field}
                       />

@@ -5,12 +5,12 @@ import { Eye, EyeOff } from 'lucide-react';
 import { Button } from './Button';
 
 const InputStyles = cva(
-  'flex h-10 w-full border border-black/10 dark:border-white/10 bg-transparent py-2 px-3 text-sm placeholder:text-gray-400 focus:outline-hidden',
+  'flex h-10 w-full rounded-none border-b border-[var(--line)] bg-transparent py-2 px-0 text-sm text-[var(--fg)] placeholder:text-[var(--muted)] focus:outline-hidden',
   {
     variants: {
       style: {
-        base: 'text-gray-900 dark:text-gray-100 focus:ring-slate-400 disabled:cursor-not-allowed disabled:opacity-50 dark:focus:ring-slate-400 dark:focus:ring-offset-slate-900 dark:disabled:opacity-50',
-        red: 'border-red-300 dark:border-red-700 focus:border-red-500 dark:focus:border-red-500 text-red-900 dark:text-red-100 focus:ring-red-400 disabled:cursor-not-allowed disabled:opacity-50 dark:focus:ring-red-400 dark:focus:ring-offset-red-900 dark:disabled:opacity-50',
+        base: 'focus-within:border-[var(--fg)] disabled:cursor-not-allowed disabled:opacity-50',
+        red: 'border-red-500 text-red-700 dark:text-red-300 disabled:cursor-not-allowed disabled:opacity-50',
       },
     },
     defaultVariants: {
@@ -41,7 +41,7 @@ export const Input = (props: InputProps) => {
   };
 
   return (
-    <div className={cn('flex h-14 flex-col space-y-2', className)}>
+    <div className={cn('flex flex-col space-y-2', className)}>
       <div
         className={cn(
           error && error?.length > 0

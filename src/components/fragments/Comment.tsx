@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ComponentPropsWithoutRef } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@src/components/ui/Avatar';
 import type { ApiError, Comment as TComment } from '@src/pages/api/post/[slug]';
 import { useSession } from 'next-auth/react';
@@ -16,17 +16,11 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { showAdminButton, postData } from '@src/lib/utils';
 import { Reply } from './Reply';
-import { motion, type HTMLMotionProps } from 'framer-motion';
 import { Button } from '@src/components/ui/Button';
 import { format, formatDistanceToNow } from 'date-fns';
 import { useI18n } from '@src/i18n';
 
-const commentItemAnimation = {
-  hidden: { opacity: 0, y: -50 },
-  visible: { opacity: 1, y: 0 },
-};
-
-interface CommentProps extends HTMLMotionProps<'li'> {
+interface CommentProps extends ComponentPropsWithoutRef<'li'> {
   comment: TComment;
   slug: string;
 }
@@ -176,11 +170,10 @@ export const Comment = ({ comment, slug, ...rest }: CommentProps) => {
   }
 
   return (
-    <motion.li
+    <li
       data-health={comment.user.blacklisted ?? false} // not blacklisted by default
       data-vis={comment.visible ?? true} // visible by default
       title={format(comment.createdAt, 'Pp')}
-      variants={commentItemAnimation}
       className="flex flex-row gap-4 p-0 w-full items-start border-2 border-transparent border-dashed	data-[health=true]:border-2 data-[health=true]:border-red-500 data-[vis=false]:border-yellow-500"
       {...rest}
     >
@@ -335,7 +328,8 @@ export const Comment = ({ comment, slug, ...rest }: CommentProps) => {
                     <FormItem>
                       <FormControl>
                         <textarea
-                          className="w-full bg-[#e8e8e8] dark:bg-black/95 border-b-2 border-white dark:border-black p-2 text-black text dark:text-white"
+                          aria-label={t.blog.editPlaceholder}
+                          className="w-full rounded-none border-b border-[var(--line)] bg-transparent p-2 font-sans text-sm text-[var(--fg)] placeholder:text-[var(--muted)] focus:border-[var(--fg)]"
                           placeholder={t.blog.editPlaceholder}
                           {...field}
                         />
@@ -362,7 +356,8 @@ export const Comment = ({ comment, slug, ...rest }: CommentProps) => {
                   <FormItem>
                     <FormControl>
                       <textarea
-                        className="w-full bg-[#e8e8e8] dark:bg-black/95 border-b-2 border-white dark:border-black p-2 text-black text dark:text-white"
+                        aria-label={t.blog.replyPlaceholder}
+                        className="w-full rounded-none border-b border-[var(--line)] bg-transparent p-2 font-sans text-sm text-[var(--fg)] placeholder:text-[var(--muted)] focus:border-[var(--fg)]"
                         placeholder={t.blog.replyPlaceholder}
                         {...field}
                       />
@@ -397,6 +392,6 @@ export const Comment = ({ comment, slug, ...rest }: CommentProps) => {
           }
         </div>
       </div>
-    </motion.li>
+    </li>
   );
 };

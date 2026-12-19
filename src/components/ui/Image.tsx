@@ -1,117 +1,95 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { ExternalLink, X } from 'lucide-react';
 import type { ImageProps } from 'next/image';
 import NextImage from 'next/image';
-import React from 'react';
-import { Tag } from '@src/components/ui/Tag';
-
-const magnifyAnim = {
-  initial: {
-    opacity: 0,
-    scale: 0.9,
-  },
-  animate: {
-    opacity: 1,
-    scale: 1,
-  },
-  transition: {
-    duration: 0.2,
-  },
-};
-
-const magifyOverlayAnim = {
-  initial: {
-    opacity: 0,
-  },
-  animate: {
-    opacity: 1,
-  },
-  transition: {
-    duration: 0.2,
-  },
-};
-
-const tipAnim = {
-  initial: {
-    y: '100%',
-    opacity: 0,
-  },
-  animate: {
-    y: 0,
-    opacity: 1,
-  },
-  transition: {
-    duration: 0.2,
-  },
-};
+import React, { useEffect } from 'react';
 
 export const Image = ({ src, alt, width, height, ...rest }: ImageProps) => {
   const [magnify, setMagnify] = React.useState(false);
+
+  useEffect(() => {
+    if (!magnify) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMagnify(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [magnify]);
+
+  const originalHref = typeof src === 'string' ? src : undefined;
+
   return (
-    <div
-      className={`flex flex-col not-prose `.concat(
-        magnify ? 'hover:cursor-zoom-out' : 'hover:cursor-zoom-in',
-      )}
-      onClick={() => {
-        setMagnify(!magnify);
-      }}
-    >
-      <NextImage src={src} alt={alt} width={width} height={height} {...rest} />
-      {alt.length > 0 && (
-        <span className="text-center not-prose text-sm w-full my-2 max-w-full text-gray-500 dark:text-gray-300">
+    <figure className="not-prose my-6 flex w-full flex-col">
+      <button
+        type="button"
+        onClick={() => setMagnify(true)}
+        className="group relative block w-full cursor-zoom-in overflow-hidden border border-[var(--line)] bg-[var(--bg)] p-0 text-left transition-colors hover:border-[var(--strong)]"
+      >
+        <NextImage
+          src={src}
+          alt={alt}
+          width={width}
+          height={height}
+          className="block h-auto w-full object-contain"
+          {...rest}
+        />
+      </button>
+      {alt && alt.length > 0 && (
+        <figcaption className="mt-2 text-center font-sans text-xs tracking-normal text-[var(--muted)]">
           {alt}
-        </span>
+        </figcaption>
       )}
-      <AnimatePresence>
-        {magnify && (
-          <motion.div
-            initial={magifyOverlayAnim.initial}
-            animate={magifyOverlayAnim.animate}
-            exit={magifyOverlayAnim.initial}
-            transition={magifyOverlayAnim.transition}
-            className="fixed inset-0 z-50 min-h-full p-5 bg-black/10 backdrop-filter backdrop-blur-lg flex justify-center items-center"
+      {magnify && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={alt || 'Expanded image'}
+          onClick={() => setMagnify(false)}
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/80 p-4 backdrop-blur-sm sm:p-8"
+        >
+          <div
+            className="absolute right-4 top-4 flex items-center gap-2"
+            onClick={(e) => e.stopPropagation()}
           >
-            <motion.div
-              initial={magnifyAnim.initial}
-              animate={magnifyAnim.animate}
-              exit={magnifyAnim.initial}
-              transition={magnifyAnim.transition}
-              className="flex flex-col justify-center items-center"
+            {originalHref && (
+              <a
+                href={originalHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 border border-white/25 bg-black/70 px-2.5 py-1.5 font-mono text-[11px] text-[#f4f4f1] transition-colors hover:border-white"
+              >
+                <span>open original</span>
+                <ExternalLink size={12} aria-hidden="true" />
+              </a>
+            )}
+            <button
+              type="button"
+              aria-label="Close image preview"
+              onClick={() => setMagnify(false)}
+              className="flex h-8 w-8 cursor-pointer items-center justify-center border border-white/25 bg-black/70 text-[#f4f4f1] transition-colors hover:border-white"
             >
-              <NextImage
-                src={src}
-                alt={alt}
-                width={width}
-                height={height}
-                {...rest}
-              />
-              {alt.length > 0 && (
-                <span className="text-center not-prose text-sm w-full my-2 max-w-[400px] text-gray-700 dark:text-gray-300">
-                  {alt}
-                </span>
-              )}
-            </motion.div>
-            <motion.div
-              initial={tipAnim.initial}
-              animate={tipAnim.animate}
-              exit={tipAnim.initial}
-              transition={tipAnim.transition}
-              className="absolute bottom-5 translate-x-[-50%] w-full px-3 py-2"
-            >
-              <div className="flex flex-col items-start md:items-center md:flex-row space-y-2 md:space-y-0 md:space-x-2 w-full">
-                <div className="flex justify-center items-center">
-                  <Tag>Tip</Tag>
-                </div>
-                <div className="flex justify-center items-center">
-                  <span className="not-prose text-sm text-gray-500 dark:text-gray-300 w-full">
-                    You can zoom by pinching on mobile devices. On Desktop, I
-                    recommend opening the image in a new tab.
-                  </span>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+              <X size={15} aria-hidden="true" />
+            </button>
+          </div>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex max-h-[85vh] max-w-[92vw] flex-col items-center gap-3"
+          >
+            <NextImage
+              src={src}
+              alt={alt}
+              width={width}
+              height={height}
+              className="max-h-[78vh] w-auto max-w-[92vw] border border-white/15 object-contain"
+              {...rest}
+            />
+            {alt && alt.length > 0 && (
+              <span className="max-w-lg text-center font-sans text-xs tracking-normal text-[#f4f4f1]/90">
+                {alt}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+    </figure>
   );
 };

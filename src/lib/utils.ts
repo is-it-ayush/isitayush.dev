@@ -140,6 +140,30 @@ export const stack = {
     name: 'Rust',
     url: 'https://www.rust-lang.org/',
   },
+  avr: {
+    name: 'AVR',
+    url: 'https://www.microchip.com/en-us/products/microcontrollers-and-microprocessors/8-bit-mcus/avr-mcus',
+  },
+  c: {
+    name: 'C',
+    url: 'https://en.cppreference.com/w/c',
+  },
+  cloudflare: {
+    name: 'Cloudflare',
+    url: 'https://workers.cloudflare.com/',
+  },
+  linux: {
+    name: 'Linux',
+    url: 'https://www.kernel.org/',
+  },
+  mcp: {
+    name: 'MCP',
+    url: 'https://modelcontextprotocol.io/',
+  },
+  simd: {
+    name: 'SIMD',
+    url: 'https://www.intel.com/content/www/us/en/docs/intrinsics-guide/index.html',
+  },
 };
 export type Technologies = typeof stack;
 
@@ -158,7 +182,7 @@ export async function generateRSSFeed(entries: Entry[]) {
     description: 'A collection of my entries on my blog.',
     feed_url: `${url}/feed.xml`,
     site_url: url,
-    image_url: `${url}/favicon-96x96.png`,
+    image_url: `${url}/apple-touch-icon.png`,
     pubDate: new Date().toUTCString(),
     copyright: `© ${new Date().getFullYear()} Ayush Gupta`,
   });

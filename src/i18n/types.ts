@@ -1,10 +1,20 @@
 export type ProjectKey =
   | 'aThing'
+  | 'avrSandbox'
   | 'dimensionalRift'
+  | 'duoAgenticWorkflow'
   | 'fa'
   | 'gameOfLife'
+  | 'gati'
   | 'ginti'
+  | 'hotpocket'
   | 'isitayushDev'
+  | 'j1407b'
+  | 'padkosh'
+  | 'protocolVisualizer'
+  | 'rustFr'
+  | 'tensor'
+  | 'toyos'
   | 'wethics';
 
 export interface Messages {
@@ -44,6 +54,10 @@ export interface Messages {
     signInWith: string;
   };
   home: {
+    nativeName: string;
+    ribbon: string;
+    domains: string;
+    allPosts: string;
     bio: string;
     ageTooltip: string;
     copyGpgTooltip: string;
