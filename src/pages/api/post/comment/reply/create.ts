@@ -1,5 +1,5 @@
 import { getServerAuthSession } from '@src/server/auth';
-import { db } from '@src/server/db';
+import { type DbClient, getDb } from '@src/server/db';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import type { Session } from 'next-auth';
 import type { ApiError } from '@src/pages/api/post/[slug]';
@@ -24,10 +24,12 @@ async function handleRequest(
   const body = parsedBodyResult.data;
 
   // validate request
+  const db = getDb();
   const isValid = await validateReplyRequest(
     session,
     body.text,
     body.commentId,
+    db,
   );
   if (!isValid)
     return res
@@ -55,6 +57,7 @@ export async function validateReplyRequest(
   session: Session,
   text: string,
   commentId: string,
+  db: DbClient = getDb(),
 ): Promise<boolean> {
   if (text.length > 4000) return false; // comment too long
   if (text.length < 1) return false; // comment too short

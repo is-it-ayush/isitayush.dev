@@ -2,7 +2,16 @@ import nextCoreWebVitals from 'eslint-config-next/core-web-vitals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['.next/**', '.velite/**', 'next-env.d.ts', 'public/**'] },
+  {
+    ignores: [
+      '.next/**',
+      '.open-next/**',
+      '.wrangler/**',
+      '.velite/**',
+      'next-env.d.ts',
+      'public/**',
+    ],
+  },
   ...nextCoreWebVitals,
   ...tseslint.configs.recommended,
   {

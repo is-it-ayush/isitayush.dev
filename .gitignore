@@ -3,8 +3,12 @@
 .env
 .vercel
 /.next
+/.open-next
+/.wrangler
+.dev.vars
 next-env.d.ts
 /.velite
 *.xml
 *.txt
 /public/static
+/public/og

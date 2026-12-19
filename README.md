@@ -8,7 +8,7 @@ this is the source for my personal website, [isitayush.dev](https://isitayush.de
 
 - [Next.js](https://nextjs.org/)
 - [Tailwind CSS](https://tailwindcss.com/)
-- [Vercel](https://vercel.com/)
+- [Cloudflare Workers](https://workers.cloudflare.com/) (via [OpenNext](https://opennext.js.org/cloudflare)) / Docker
 - [Velite](https://velite.js.org/)
 - [Radix UI](https://www.radix-ui.com/)
 - [Shadcn UI](https://ui.shadcn.com/)
@@ -56,17 +56,11 @@ and add it to the `.env` file under `DATABASE_URL` variable. then run `pnpm db:p
 
 ### deployment.
 
-there are two kinds of deployment when it's comes to next.js
+no cloudflare SDK imports or bindings live in `src/` or `next.config.js`, so the app stays portable.
 
-- standalone: nextjs generates a standalone server. you can pack this standalone server inside a docker container and
-  deploy it pretty much anywhere. think docker, kuberenetes, on a vps behind an already running nginx server through reverse proxy.
-- serverless: this is more for vercel infrastructure. you can deploy your nextjs app to vercel and it will handle the rest.
-
-there are only few things you gotta be careful about when deploying:
-
-- make sure you got a postgres database up and running.
-- make sure you got your secrets ready as per [.env.example]
-- build and your deployment will appear under .next folder.
+- **cloudflare workers:** connect the repo in the Cloudflare dashboard (build: `pnpm exec opennextjs-cloudflare build`, deploy: `pnpm exec opennextjs-cloudflare deploy`), or run `pnpm preview` / `pnpm deploy` locally.
+- **docker / standalone:** `output: 'standalone'` and `Dockerfile` still work unchanged.
+- **env:** set `DATABASE_URL` (postgres/cockroachdb), the variables in [.env.example], and `NEXTAUTH_URL` explicitly to your production URL (with matching GitHub/Twitter OAuth callback URLs).
 
 ### license.
 

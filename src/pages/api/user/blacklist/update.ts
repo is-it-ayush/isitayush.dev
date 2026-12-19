@@ -1,5 +1,5 @@
 import { getServerAuthSession } from '@src/server/auth';
-import { db } from '@src/server/db';
+import { getDb } from '@src/server/db';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import type { ApiError } from '@src/pages/api/post/[slug]';
 import { GenericIDSchema } from '@src/components/fragments/Comment';
@@ -25,6 +25,7 @@ async function handleRequest(
 
   // validate request
   const adms = getADMAcc();
+  const db = getDb();
   const user = await db.user.findUnique({ where: { id: body.id } });
 
   if (!user || session.user.id === body.id || !adms.includes(session.user.id)) {

@@ -1,6 +1,6 @@
 import { CreateCommentSchema } from '@src/pages/blog/[slug]';
 import { getServerAuthSession } from '@src/server/auth';
-import { db } from '@src/server/db';
+import { type DbClient, getDb } from '@src/server/db';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import type { Session } from 'next-auth';
 import type { ApiError } from '@src/pages/api/post/[slug]';
@@ -24,10 +24,12 @@ async function handleRequest(
   const body = parsedBodyResult.data;
 
   // validate request
+  const db = getDb();
   const isValid = await validateCommentRequest(
     session,
     body.comment,
     body.slug,
+    db,
   );
   if (!isValid)
     return res
@@ -55,6 +57,7 @@ export async function validateCommentRequest(
   session: Session,
   comment: string,
   slug: string,
+  db: DbClient = getDb(),
 ): Promise<boolean> {
   if (comment.length > 4000) return false; // comment too long
   if (comment.length < 1) return false; // comment too short

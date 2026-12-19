@@ -10,7 +10,6 @@ import { useRouter } from 'next/router';
 import Script from 'next/script';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { SpeedInsights } from '@vercel/speed-insights/next';
 import { SessionProvider } from 'next-auth/react';
 import { AuthButtons } from '@src/components/fragments/AuthButtons';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
@@ -150,7 +149,6 @@ export default function App({ Component, pageProps }: AppProps) {
             />
           )}
           <DefaultSeo {...seo} />
-          <SpeedInsights />
           <main
             className={`relative flex min-h-screen ${font.className} w-full justify-center p-10 bg-[#E8E8E8] dark:bg-black dark:text-white`}
           >

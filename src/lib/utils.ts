@@ -297,7 +297,15 @@ type UserInfo = {
 };
 export const getClientInfo = (req: NextApiRequest) => {
   let userInfo: UserInfo = { ip: null, host: null };
-  if (req.headers['forwarded']) {
+  if (req.headers['cf-connecting-ip']) {
+    const ip = Array.isArray(req.headers['cf-connecting-ip'])
+      ? req.headers['cf-connecting-ip'][0]
+      : req.headers['cf-connecting-ip'];
+    userInfo = {
+      ip: ip || null,
+      host: (req.headers['host'] as string) || null,
+    };
+  } else if (req.headers['forwarded']) {
     const header = req.headers.forwarded as string;
     userInfo = {
       ip: header.split(';')[0]?.split('=')[1] || null,
@@ -307,6 +315,11 @@ export const getClientInfo = (req: NextApiRequest) => {
     userInfo = {
       ip: (req.headers['x-forwarded-for'] as string).split(',')[0],
       host: req.headers['x-forwarded-host'] as string,
+    };
+  } else if (req.socket?.remoteAddress) {
+    userInfo = {
+      ip: req.socket.remoteAddress,
+      host: (req.headers['host'] as string) || null,
     };
   }
 

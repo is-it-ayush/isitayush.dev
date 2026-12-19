@@ -1,6 +1,6 @@
 import { getADMAcc, getClientInfo } from '@src/lib/utils';
 import { getServerAuthSession } from '@src/server/auth';
-import { db } from '@src/server/db';
+import { getDb } from '@src/server/db';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 type Views = number;
@@ -47,6 +47,7 @@ async function handleRequest(
 
   const session = await getServerAuthSession({ req: req, res: res });
   const adm = getADMAcc();
+  const db = getDb();
 
   // get slug from query & return error if not found
   const slug = req.query.slug?.toString();

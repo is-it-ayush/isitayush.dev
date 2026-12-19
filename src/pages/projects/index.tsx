@@ -143,7 +143,6 @@ export const getStaticProps = async () => {
   return {
     props: {
       data: project_data,
-      revalidate: 60 * 60 * 24,
     },
   };
 };

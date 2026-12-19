@@ -87,6 +87,5 @@ export async function getStaticProps() {
     props: {
       entries: entries,
     },
-    revalidate: 60 * 60 * 3,
   };
 }
