@@ -24,7 +24,7 @@ put your postgres/cockroachdb connection string in `.env` as `DATABASE_URL`, the
 
 ### deployment.
 
-- **cloudflare workers:** auto-deploys on merge to `master` via `.github/workflows/deploy.yml` (or locally with `pnpm preview` / `pnpm deploy`).
+- **cloudflare workers:** auto-deploys on merge to `master` via Cloudflare Dashboard Git integration (build: `pnpm exec opennextjs-cloudflare build`, deploy: `pnpm exec opennextjs-cloudflare deploy`, preview: `pnpm exec opennextjs-cloudflare upload`), or locally with `pnpm preview` / `pnpm deploy`.
 - **docker:** `output: 'standalone'` and `Dockerfile` work unchanged; no Cloudflare SDK imports live in `src/` or `next.config.js`.
 - **env:** see [.env.example]. set `NEXTAUTH_URL` explicitly in production and match your GitHub/Twitter OAuth callback URLs.
 
