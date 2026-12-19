@@ -103,8 +103,9 @@ async function main() {
   const defaultPng = await renderCard('a y u s h.', 'Ayush Gupta');
   writeFileSync(join(OUT_DIR, 'default.png'), defaultPng);
 
-  /** @type {Array<{ title: string; publishedAt?: string; _raw: { flattenedPath: string } }>} */
-  const entries = JSON.parse(readFileSync(ENTRIES_PATH, 'utf8'));
+  /** @type {Array<{ locale?: string; title: string; publishedAt?: string; _raw: { flattenedPath: string } }>} */
+  const allEntries = JSON.parse(readFileSync(ENTRIES_PATH, 'utf8'));
+  const entries = allEntries.filter((e) => (e.locale ?? 'en') === 'en');
 
   for (const entry of entries) {
     const slug = entry._raw.flattenedPath.toLowerCase().replace(/\s+/g, '-');

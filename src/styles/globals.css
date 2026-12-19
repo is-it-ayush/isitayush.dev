@@ -40,6 +40,26 @@
   color utility to any element that depends on these defaults.
 */
 @layer base {
+  html {
+    background-color: #e8e8e8;
+    color: #000;
+    color-scheme: light;
+  }
+
+  html.dark {
+    background-color: #000;
+    color: #fff;
+    color-scheme: dark;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html:not(.light) {
+      background-color: #000;
+      color: #fff;
+      color-scheme: dark;
+    }
+  }
+
   *,
   ::after,
   ::before,

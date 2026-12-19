@@ -2,7 +2,7 @@ import { useContext, useState, createContext } from 'react';
 
 export type Theme = 'dark' | 'light';
 export type ApplicationState = {
-  theme: Theme;
+  theme?: Theme;
 };
 type ApplicationStateContext = [
   ApplicationState,
@@ -20,9 +20,7 @@ export const ApplicationStateProvider = ({
   children,
 }: ApplicationStateProviderProps) => {
   // state holder
-  const [appState, setAppState] = useState<ApplicationState>({
-    theme: 'light',
-  });
+  const [appState, setAppState] = useState<ApplicationState>({});
 
   // partial state setter
   function updateAppState(updatedState: Partial<ApplicationState>): void {

@@ -2,17 +2,19 @@ import type { SeoProps } from '@src/components/Seo';
 
 export const url =
   process.env.NODE_ENV === 'production'
-    ? `https://${process.env.NEXT_PUBLIC_URL}`
+    ? `https://${process.env.NEXT_PUBLIC_URL || 'www.isitayush.dev'}`
     : 'http://localhost:3000';
 
 const seo: SeoProps = {
   titleTemplate: '%s | Ayush Gupta',
   defaultTitle: 'Ayush Gupta',
-  description: 'A small corner on the internet which I call mine.',
+  description:
+    'Ayush Gupta — building across systems, infra, software & hardware. Blogs & projects.',
   additionalMetaTags: [
     {
       name: 'keywords',
-      content: 'ayush, ayush gupta, isitayush, blogs, projects, isitayush.dev',
+      content:
+        'ayush, ayush gupta, isitayush, systems, infra, hardware, software, blogs, projects, isitayush.dev',
     },
   ],
   openGraph: {

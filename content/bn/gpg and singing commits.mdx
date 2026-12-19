@@ -1,0 +1,39 @@
+---
+title: 'কেন gpg দিয়ে commit সাইন করা উচিত.'
+publishedAt: 2023-03-11
+summary: 'gpg দিয়ে commit সাইন করার সুবিধা আর কেন শুধু git একা তোমার পরিচয় যাচাই করে না।'
+tags:
+  - security
+  - github
+  - gpg
+---
+
+তুমি যে commit-গুলো push করছ, সেগুলো যে সত্যিই তোমার — github সেটা জানে কী করে? ছোট্ট উত্তর: **জানে না**।
+
+`git` provider-agnostic, তাই এটা তোমার github/gitlab অ্যাকাউন্ট সম্পর্কে কিচ্ছু জানে না। github শুধু প্রতিটা commit-এর metadata থেকে `name` আর `email` পড়ে যে অ্যাকাউন্টের সাথে মেলে, সেটার সাথে জুড়ে দেয়।
+
+এর মানে যে কেউ তোমার নাম আর ইমেল নকল করে তোমার হয়ে commit push করতে পারে:
+
+<Image
+  src="/assets/gpg-sign/initial_github_commit.png"
+  alt="chore: init-এ আমার আসল নাম/ইমেল ছিল (unsigned)। chore: add hi push করা হয়েছে নাম/ইমেল বদলে john doe করে।"
+  width={800}
+  height={400}
+/>
+
+কেউ ভুয়ো metadata push করলে আমরা তাকে আটকাতে পারি না, তবে [`gpg`](https://gnupg.org/) দিয়ে সেটা সহজেই ধরে ফেলতে পারি:
+
+1. নিজের private key দিয়ে commit-গুলো সাইন করো।
+2. vigilant mode চালু রাখো, যাতে সাইন না করা commit-এ github একটা `Unverified` ব্যাজ দেখায়।
+
+### সেটআপ ও টিপস.
+
+[github-এর অফিসিয়াল গাইড](https://docs.github.com/en/github/authenticating-to-github/managing-commit-signature-verification/about-commit-signature-verification) ফলো করো — gitlab/bitbucket-এও ধাপগুলো প্রায় একই।
+
+- অন্তত `4096`-bit-এর key ব্যবহার করো।
+- নিজের key অন্তত 2টো জায়গায় ব্যাকআপ রাখো।
+- এই [gpg cheatsheet](http://irtfweb.ifa.hawaii.edu/~lockhart/gpg/) বুকমার্ক করে রাখো।
+
+gpg ফাইল, ইমেল আর মেসেজও এনক্রিপ্ট ও সাইন করতে পারে — বেসিক জানতে [gpg আর ssh-এর ওপর এই পোস্টটা](/blog/ssh-vs-gpg) দেখো, বা আমার public key নিয়ে নাও [/gpg](/gpg) থেকে।
+
+`আশা করি এই পোস্ট থেকে কিছু শিখতে পেরেছো আর পোস্টটা ভালো লেগেছে.` bbye {'<'}3

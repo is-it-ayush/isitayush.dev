@@ -11,6 +11,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { SessionProvider } from 'next-auth/react';
 import { AuthButtons } from '@src/components/fragments/AuthButtons';
+import { LocaleSwitcher } from '@src/components/fragments/LocaleSwitcher';
+import { useI18n } from '@src/i18n';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from '@src/components/ui/Toaster';
@@ -25,7 +27,7 @@ const queryClient = new QueryClient({
   },
 });
 const font = Poppins({
-  subsets: ['latin'],
+  subsets: ['latin', 'devanagari'],
   weight: ['100', '200', '300', '400', '500', '600', '700', '800', '900'],
   variable: '--font-poppins',
 });
@@ -33,13 +35,17 @@ const font = Poppins({
 export default function App({ Component, pageProps }: AppProps) {
   const router = useRouter();
   const previousRoute = usePreviousRoute();
+  const { t, meta } = useI18n();
 
   // show success toast on sign in.
   useEffect(() => {
     if (router.query.s && router.query.p) {
       toast({
-        title: 'Success',
-        description: `You've signed in with ${router.query.p}`,
+        title: t.auth.signInSuccessTitle,
+        description: t.auth.signInSuccessDesc.replace(
+          '{provider}',
+          String(router.query.p),
+        ),
       });
       const pathQuery = Object.entries(router.query).reduce(
         (acc, [key, value]) => {
@@ -132,6 +138,13 @@ export default function App({ Component, pageProps }: AppProps) {
               href="/favicon-16x16.png"
             />
             <link rel="manifest" href="/manifest.json" />
+            <link
+              rel="alternate"
+              type="application/rss+xml"
+              title="Entries | Ayush Gupta"
+              href="/feed.xml"
+            />
+            <link rel="pgpkey" href="/gpg" />
             <meta name="msapplication-TileColor" content="#ffffff" />
             <meta
               name="msapplication-TileImage"
@@ -139,7 +152,14 @@ export default function App({ Component, pageProps }: AppProps) {
             />
             <meta name="theme-color" content="#000000" />
           </Head>
-          <DefaultSeo {...seo} />
+          <DefaultSeo
+            {...seo}
+            description={t.seo.defaultDescription}
+            openGraph={{
+              ...seo.openGraph,
+              locale: meta.ogLocale,
+            }}
+          />
           <main
             className={`relative flex min-h-screen ${font.className} w-full justify-center p-10 bg-[#E8E8E8] dark:bg-black dark:text-white`}
           >
@@ -157,10 +177,11 @@ export default function App({ Component, pageProps }: AppProps) {
                     router.back();
                   }}
                 >
-                  <span className="text-sm font-light">back.</span>
+                  <span className="text-sm font-light">{t.nav.back}</span>
                 </button>
               )}
-              <div className="flex flex-row gap-4">
+              <div className="flex flex-row items-center gap-4">
+                <LocaleSwitcher />
                 <AuthButtons />
                 <ThemeButton />
               </div>
@@ -176,16 +197,16 @@ export default function App({ Component, pageProps }: AppProps) {
                     href="/projects"
                     className="underline text-sm font-light"
                   >
-                    /projects
+                    {t.nav.projects}
                   </Link>
                   <Link href="/blog" className="underline text-sm font-light">
-                    /blog
+                    {t.nav.blog}
                   </Link>
                 </div>
                 <div className="flex flex-row gap-2 w-fit">
                   <span className="text-sm font-light">09DWLPG6152H1Z9</span>
                   <span className="text-sm font-semibold hidden md:flex">
-                    Tax ID
+                    {t.nav.taxId}
                   </span>
                 </div>
               </div>

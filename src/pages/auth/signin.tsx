@@ -1,15 +1,17 @@
 import { Page } from '@src/components/ui/Page';
-import { Github, Twitter } from '@src/components/ui/BrandIcons';
+import { Github, XLogo } from '@src/components/ui/BrandIcons';
 import { getProviders, signIn } from 'next-auth/react';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@src/components/ui/Button';
 import type { GetServerSidePropsContext } from 'next';
 import { getServerAuthSession } from '@src/server/auth';
+import { NextSeo } from '@src/components/Seo';
+import { useI18n } from '@src/i18n';
 
 const providerIcon: Record<string, ReactNode> = {
   github: <Github className="w-6 h-6" />,
-  twitter: <Twitter className="w-6 h-6" />,
+  twitter: <XLogo className="w-6 h-6" />,
 };
 
 // https://next-auth.js.org/configuration/pages#sign-in-page
@@ -30,6 +32,7 @@ const SignIn = () => {
   const [providers, setProviders] =
     useState<Awaited<ReturnType<typeof getProviders>>>();
   const params = useSearchParams();
+  const { t } = useI18n();
 
   // https://github.com/nextauthjs/next-auth/issues/9597#issuecomment-1909218577
   useEffect(() => {
@@ -53,13 +56,14 @@ const SignIn = () => {
 
   return (
     <Page>
+      <NextSeo title={t.seo.signinTitle} noindex />
       <div className="flex flex-row items-center justify-center gap-6 h-full">
-        <span className="text-4xl font-medium">signin.</span>
+        <span className="text-4xl font-medium">{t.auth.signinHeading}</span>
         <span className="bg-black/95 dark:bg-white/95 h-16 w-1" />
         <div className="flex flex-row gap-4">
           {Object.values(providers ?? {}).map((provider) => (
             <Button
-              tooltip={`sign in with ${provider.name}.`}
+              tooltip={t.auth.signInWith.replace('{provider}', provider.name)}
               key={provider.id}
               onClick={() => handleSignInFromProvider(provider.id)}
             >

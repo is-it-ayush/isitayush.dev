@@ -1,19 +1,23 @@
-import { allEntries } from '@src/lib/content';
+import { allEntries, getEntriesForLocale } from '@src/lib/content';
 import { EntryCard, variants } from '@src/components/fragments/EntryCard';
 import { Input } from '@src/components/ui/Input';
 import { compareDesc } from 'date-fns';
-import type { InferGetStaticPropsType } from 'next';
+import type { GetStaticPropsContext, InferGetStaticPropsType } from 'next';
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Separator } from '@src/components/ui/Separator';
 import { generateRSSFeed } from '@src/lib/utils';
 import { NextSeo } from '@src/components/Seo';
 import { Page } from '@src/components/ui/Page';
+import { getAlternateLinks, localizedUrl, useI18n } from '@src/i18n';
+import { url } from '../../../next-seo.config';
 
 export default function BlogPage({
   entries,
 }: InferGetStaticPropsType<typeof getStaticProps>) {
+  const { locale, t, meta } = useI18n();
   const [search, setSearch] = useState('');
+  const canonicalUrl = localizedUrl(url, '/blog', locale);
   const filteredEntries = useMemo(
     () =>
       entries
@@ -37,12 +41,16 @@ export default function BlogPage({
   return (
     <Page className="flex flex-col gap-5 h-full mt-20">
       <NextSeo
-        title="blog."
-        description="I occasionally write about things I find interesting."
+        title={t.seo.blogTitle}
+        description={t.seo.blogDescription}
+        canonical={canonicalUrl}
+        alternates={getAlternateLinks(url, '/blog')}
+        openGraph={{ url: canonicalUrl, locale: meta.ogLocale }}
       />
+      <h1 className="sr-only">{t.seo.blogTitle}</h1>
       <div className="flex px-4">
         <Input
-          placeholder="Search"
+          placeholder={t.blog.searchPlaceholder}
           value={search}
           onChange={(e) => {
             setSearch(e.currentTarget.value);
@@ -68,8 +76,10 @@ export default function BlogPage({
               exit={variants.hidden}
               transition={variants.tranistion}
             >
-              <div className="text-2xl font-semibold">No results found</div>
-              <div className="text-gray-500">Try a different search term</div>
+              <div className="text-2xl font-semibold">
+                {t.blog.noResultsTitle}
+              </div>
+              <div className="text-gray-500">{t.blog.noResultsSubtitle}</div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -78,14 +88,29 @@ export default function BlogPage({
   );
 }
 
-export async function getStaticProps() {
-  const entries = allEntries.sort((a, b) => {
-    return compareDesc(new Date(a.publishedAt), new Date(b.publishedAt));
-  });
-  await generateRSSFeed(entries);
+export async function getStaticProps({ locale }: GetStaticPropsContext) {
+  const activeLocale = locale ?? 'en';
+  const entries = getEntriesForLocale(activeLocale)
+    .sort((a, b) => {
+      return compareDesc(new Date(a.publishedAt), new Date(b.publishedAt));
+    })
+    .map((entry) => ({
+      ...entry,
+      body: {
+        raw: entry.body.raw,
+        code: '',
+      },
+    }));
+  if (activeLocale === 'en') {
+    await generateRSSFeed(
+      [...allEntries].sort((a, b) => {
+        return compareDesc(new Date(a.publishedAt), new Date(b.publishedAt));
+      }),
+    );
+  }
   return {
     props: {
-      entries: entries,
+      entries,
     },
   };
 }

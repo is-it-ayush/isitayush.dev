@@ -1,0 +1,96 @@
+---
+title: 'gpg மற்றும் ssh பற்றிய ஒரு ஆழமான பார்வை.'
+publishedAt: 2023-03-26
+summary: 'gpg மற்றும் ssh-க்கு இடையிலான வேறுபாடும், நீங்கள் நிஜமாகவே பயன்படுத்தப்போகும் கட்டளைகளும்.'
+tags:
+  - security
+  - gpg
+  - ssh
+  - shell
+---
+
+> tldr;
+> ssh = ஒரு தொலைதூர இயந்திரத்தில் இணைந்து shell பெறுவது.
+> gpg = தரவை encrypt மற்றும் sign செய்வது.
+
+university of helsinki-ல் நடந்த ஒரு network sniffing தாக்குதலுக்குப் பிறகு 1995-ல் ssh தொடங்கியது (tatu ylönen). 1991-ல் pgp தொடங்கியது (phil zimmermann), openpgp எனத் தரப்படுத்தப்பட்டு, gnu-இன் இலவசச் செயல்படுத்தலான **gpg** 1999-ல் வந்தது. வேறு வேறு கருவிகள், வேறு வேறு வேலைகள்.
+
+### ssh.
+
+ssh என்பது ஒரு terminal வழியாகத் தொலைதூர இயந்திரங்களை நிர்வகிப்பதற்கான ஒரு protocol (openssh தான் பொதுவான செயல்படுத்தல்).
+
+```sh
+# client: generate a keypair
+ssh-keygen -b 4096
+
+# copy ~/.ssh/id_rsa.pub into ~/.ssh/authorized_keys on the server
+# (on debian server: sudo apt install openssh-server && sudo systemctl restart ssh)
+# (on windows: enable openssh server in optional features, keys go in %programdata%\ssh\authorized_keys)
+
+ssh user@server
+```
+
+என் 3 நாட்களைக் காலி செய்த windows தடுமாற்றம்: admin powershell-ல் உங்கள் சரியான domain/username-ஐச் சரிபார்த்து, backslash-ஐ escape செய்யுங்கள் (`ssh DOMAIN\\USERNAME@server`):
+
+```powershell
+[System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+```
+
+### gpg.
+
+gpg சமச்சீரற்ற சாவி இணைகளைப் (asymmetric keypairs) பயன்படுத்துகிறது: அது நீங்கள்தான் என்று மற்றவர்களுக்குத் தெரிய உங்கள் **public key**-ஐப் பகிருங்கள், உங்கள் **private key**-ஐ உயிரைப் போலப் பாதுகாத்து வையுங்கள்.
+
+```sh
+# install: `sudo apt install gnupg` (debian) or gpg4win (windows)
+
+# generate a keypair (use 4096 bits, set an expiry, strong passphrase)
+gpg --full-generate-key
+
+# list keys / grab your long key id
+gpg --list-secret-keys --keyid-format LONG | grep pub
+
+# publish / search / import via a keyserver (keys.openpgp.org, keyserver.ubuntu.com)
+gpg --keyserver hkps://keys.openpgp.org --send-keys <key-id>
+gpg --keyserver hkps://keys.openpgp.org --search-keys <email>
+gpg --keyserver hkps://keys.openpgp.org --recv-keys <other-key-id>
+```
+
+#### encrypt & decrypt.
+
+```sh
+gpg --encrypt -r <key-id-or-email> secret.txt   # outputs secret.txt.gpg
+gpg --decrypt secret.txt.gpg
+
+# pipe text directly without creating a file
+echo "secret" | gpg --encrypt -r <key-id-or-email>
+echo "<encrypted>" | gpg --decrypt
+```
+
+#### sign & verify.
+
+```sh
+gpg --sign hello.txt
+gpg --verify hello.txt.gpg
+```
+
+#### பயனுள்ள flags.
+
+| flag            | என்ன செய்யும்                                      |
+| --------------- | -------------------------------------------------- |
+| `--armor`       | binary-க்கு பதிலாக ascii வெளியிடும்                |
+| `--output`      | முடிவைக் குறிப்பிட்ட கோப்பில் எழுதும்              |
+| `--detach-sign` | கையொப்பத்தைத் தனிக் கோப்பில் எழுதும்               |
+| `--clearsign`   | உரைக்குள் கையொப்பத்துடன் படிக்கக்கூடியதாக வைக்கும் |
+
+### போனஸ்.
+
+gpg சோதிக்கும்போது எப்படியோ zsh-ஐ உடைத்துவிட்டேன்.
+
+<Image
+  src="/assets/ssh-vs-gpg/bugged_zsh.png"
+  alt="அது பறவையா? விமானமா? இல்லை, buffer overflow! (நான் நினைக்கிறேன்)."
+  width={800}
+  height={400}
+/>
+
+மேலும் அறிய, [gnu privacy handbook](https://www.gnupg.org/gph/en/manual.html), இந்த [gpg cheatsheet](https://gock.net/blog/2020/gpg-cheat-sheet/), அல்லது வெறுமனே `man gpg` / `man ssh` பாருங்கள். [gpg வைத்து git commits-ஐ sign செய்வது](/blog/gpg-and-singing-commits) மற்றும் [சில ssh தந்திரங்கள்](/blog/ssh-can-do-what) பதிவுகளையும் பாருங்கள். படித்ததற்கு நன்றி. பாய் பாய் {'<'}3

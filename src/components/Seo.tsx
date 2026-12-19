@@ -13,6 +13,10 @@ export type SeoProps = {
   titleTemplate?: string;
   defaultTitle?: string;
   description?: string;
+  canonical?: string;
+  alternates?: { hrefLang: string; href: string }[];
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   additionalMetaTags?: { name: string; content: string }[];
   openGraph?: {
     type?: string;
@@ -41,6 +45,10 @@ const Seo = ({
   titleTemplate,
   defaultTitle,
   description,
+  canonical,
+  alternates,
+  noindex,
+  jsonLd,
   additionalMetaTags,
   openGraph,
   twitter,
@@ -50,12 +58,26 @@ const Seo = ({
     : defaultTitle;
   const ogTitle = openGraph?.title ?? fullTitle;
   const ogDescription = openGraph?.description ?? description;
+  const twitterImage = openGraph?.images?.[0]?.url;
+  const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 
   return (
     <Head>
       {fullTitle && <title key="title">{fullTitle}</title>}
       {description && (
         <meta key="description" name="description" content={description} />
+      )}
+      {canonical && <link key="canonical" rel="canonical" href={canonical} />}
+      {alternates?.map((alt) => (
+        <link
+          key={`alt:${alt.hrefLang}`}
+          rel="alternate"
+          hrefLang={alt.hrefLang}
+          href={alt.href}
+        />
+      ))}
+      {noindex && (
+        <meta key="robots" name="robots" content="noindex, nofollow" />
       )}
       {additionalMetaTags?.map((tag) => (
         <meta key={`meta:${tag.name}`} name={tag.name} content={tag.content} />
@@ -75,6 +97,27 @@ const Seo = ({
           key="twitter:card"
           name="twitter:card"
           content={twitter.cardType}
+        />
+      )}
+      {ogTitle && (
+        <meta key="twitter:title" name="twitter:title" content={ogTitle} />
+      )}
+      {ogDescription && (
+        <meta
+          key="twitter:description"
+          name="twitter:description"
+          content={ogDescription}
+        />
+      )}
+      {twitterImage && (
+        <meta key="twitter:image" name="twitter:image" content={twitterImage} />
+      )}
+      {ogTitle && <meta key="og:title" property="og:title" content={ogTitle} />}
+      {ogDescription && (
+        <meta
+          key="og:description"
+          property="og:description"
+          content={ogDescription}
         />
       )}
       {openGraph && (
@@ -97,16 +140,6 @@ const Seo = ({
               key="og:site_name"
               property="og:site_name"
               content={openGraph.siteName}
-            />
-          )}
-          {ogTitle && (
-            <meta key="og:title" property="og:title" content={ogTitle} />
-          )}
-          {ogDescription && (
-            <meta
-              key="og:description"
-              property="og:description"
-              content={ogDescription}
             />
           )}
           {openGraph.images?.flatMap((image, i) => [
@@ -160,6 +193,13 @@ const Seo = ({
           ))}
         </>
       )}
+      {jsonLdItems.map((schema, i) => (
+        <script
+          key={`jsonld:${i}`}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+        />
+      ))}
     </Head>
   );
 };

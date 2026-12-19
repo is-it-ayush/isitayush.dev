@@ -6,6 +6,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Tag } from '@src/components/ui/Tag';
 import type { Project } from '@src/pages/projects';
+import { formatDate, useI18n } from '@src/i18n';
 
 export const Node = ({
   node,
@@ -14,6 +15,7 @@ export const Node = ({
   node: Project;
   children?: ReactNode;
 }) => {
+  const { locale, t } = useI18n();
   return (
     <>
       <Container
@@ -24,16 +26,9 @@ export const Node = ({
         <div className="flex flex-row w-full justify-between">
           <span className="text-xl font-semibold">{node.name}</span>
           <span className="flex flex-row items-center text-xs font-light">
-            {new Date(node.timeline.from).toLocaleDateString('en-IN', {
-              year: 'numeric',
-              month: 'short',
-            }) +
+            {formatDate(node.timeline.from, locale, 'short') +
               (node.timeline.to
-                ? ' ~ ' +
-                  new Date(node.timeline.to).toLocaleDateString('en-IN', {
-                    year: 'numeric',
-                    month: 'short',
-                  })
+                ? ' ~ ' + formatDate(node.timeline.to, locale, 'short')
                 : '')}
           </span>
         </div>
@@ -47,7 +42,9 @@ export const Node = ({
           })}
         </div>
         <div className="flex flex-col gap-5">
-          <span className="text-sm font-light">{node.description}</span>
+          <span className="text-sm font-light">
+            {t.projects.descriptions[node.key]}
+          </span>
           <div className="flex flex-col lg:flex-row gap-2">
             {node.github && (
               <Link
@@ -61,7 +58,9 @@ export const Node = ({
                   padding={false}
                 >
                   <Github size={24} />
-                  <span className="text-lg font-medium">Source</span>
+                  <span className="text-lg font-medium">
+                    {t.projects.source}
+                  </span>
                 </Container>
               </Link>
             )}
@@ -77,7 +76,9 @@ export const Node = ({
                   padding={false}
                 >
                   <LinkIcon size={24} />
-                  <span className="text-lg font-medium">Visit</span>
+                  <span className="text-lg font-medium">
+                    {t.projects.visit}
+                  </span>
                 </Container>
               </Link>
             )}

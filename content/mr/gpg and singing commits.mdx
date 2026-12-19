@@ -1,0 +1,39 @@
+---
+title: 'तुम्ही तुमचे commits gpg ने का साईन करावेत.'
+publishedAt: 2023-03-11
+summary: 'gpg ने commits साईन करण्याचे फायदे आणि फक्त git वरून तुम्ही कोण आहात हे का कळत नाही.'
+tags:
+  - security
+  - github
+  - gpg
+---
+
+तुम्ही push केलेले commits खरंच तुमचेच आहेत हे github ला कसं कळतं? थोडक्यात उत्तर: **त्याला कळत नाही**.
+
+`git` हे provider-agnostic आहे, त्यामुळे त्याला तुमच्या github/gitlab खात्याबद्दल काहीच माहिती नसतं. github फक्त प्रत्येक commit च्या metadata मधलं `name` आणि `email` वाचतं आणि जे खातं जुळतं त्याला ते जोडून देतं.
+
+याचा अर्थ कोणीही तुमचं नाव आणि ईमेल कॉपी करून तुमच्या नावाने commits push करू शकतं:
+
+<Image
+  src="/assets/gpg-sign/initial_github_commit.png"
+  alt="chore: init मध्ये माझं खरं नाव/ईमेल वापरलं होतं (unsigned). chore: add hi हे नाव/ईमेल बदलून john doe ठेवून push केलं होतं."
+  width={800}
+  height={400}
+/>
+
+आपण कोणालाही बनावट metadata push करण्यापासून थांबवू शकत नाही, पण [`gpg`](https://gnupg.org/) वापरून ते लगेच उघड करू शकतो:
+
+1. तुमचे commits तुमच्या private key ने साईन करा.
+2. vigilant mode चालू करा, म्हणजे github साईन न केलेल्या commits वर `Unverified` बॅज लावेल.
+
+### सेटअप आणि टिप्स.
+
+[github चा ऑफिशियल गाईड](https://docs.github.com/en/github/authenticating-to-github/managing-commit-signature-verification/about-commit-signature-verification) फॉलो करा — gitlab/bitbucket वरही स्टेप्स साधारण तशाच आहेत.
+
+- किमान `4096`-bit की वापरा.
+- तुमच्या की चा बॅकअप किमान २ ठिकाणी ठेवा.
+- हे [gpg चीटशीट](http://irtfweb.ifa.hawaii.edu/~lockhart/gpg/) बुकमार्क करून ठेवा.
+
+gpg ने फाईल्स, ईमेल्स आणि मेसेजेस एन्क्रिप्ट आणि साईनही करता येतात — बेसिक्ससाठी [gpg आणि ssh वरची ही पोस्ट](/blog/ssh-vs-gpg) बघा, किंवा माझी public key [/gpg](/gpg) वरून घ्या.
+
+`मला आशा आहे की तुम्हाला या पोस्टमधून काहीतरी शिकायला मिळालं असेल आणि ही पोस्ट आवडली असेल.` बाय {'<'}3

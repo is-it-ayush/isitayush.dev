@@ -8,6 +8,7 @@ import type { Session } from 'next-auth';
 import { url } from '../../next-seo.config';
 import RSS from 'rss';
 import { twMerge } from 'tailwind-merge';
+import { getAlternateLinks, LOCALES, localizedUrl } from '@src/i18n/config';
 
 // export async function getRecentlyPlayed() {
 //   const { access_token } = await getAccessToken();
@@ -192,50 +193,49 @@ export async function generateSitemap(entries: Entry[]) {
       'Sitemap/Info: Skipping sitemap generation in development mode.',
     );
 
+  const today = format(new Date(), 'yyyy-MM-dd');
+  const staticPages = [
+    { path: '/', lastmod: today, changefreq: 'monthly', priority: '1.0' },
+    {
+      path: '/projects',
+      lastmod: today,
+      changefreq: 'monthly',
+      priority: '0.7',
+    },
+    { path: '/blog', lastmod: today, changefreq: 'weekly', priority: '0.8' },
+  ];
+  const blogPages = entries.map((entry) => ({
+    path: `/blog/${entry.slugId}`,
+    lastmod: format(new Date(entry.publishedAt), 'yyyy-MM-dd'),
+    changefreq: 'weekly',
+    priority: '0.8',
+  }));
+  const allPages = [...staticPages, ...blogPages];
+
+  const urlBlocks = allPages.flatMap((page) => {
+    const alternates = getAlternateLinks(url, page.path)
+      .map(
+        (alt) =>
+          `        <xhtml:link rel="alternate" hreflang="${alt.hrefLang}" href="${alt.href}" />`,
+      )
+      .join('\n');
+
+    return LOCALES.map(
+      (loc) => `    <url>
+        <loc>${localizedUrl(url, page.path, loc)}</loc>
+        <lastmod>${page.lastmod}</lastmod>
+        <changefreq>${page.changefreq}</changefreq>
+        <priority>${page.priority}</priority>
+${alternates}
+    </url>`,
+    );
+  });
+
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
-    <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-        <url>
-            <loc>${url}</loc>
-            <lastmod>${format(new Date(), 'yyyy-MM-dd')}</lastmod>
-            <changefreq>monthly</changefreq>
-            <priority>1.0</priority>
-        </url>
-        <url>
-            <loc>${url}/about</loc>
-            <lastmod>${format(new Date(), 'yyyy-MM-dd')}</lastmod>
-            <changefreq>monthly</changefreq>
-            <priority>0.9</priority>
-        </url>
-        <url>
-            <loc>${url}/projects</loc>
-            <lastmod>${format(new Date(), 'yyyy-MM-dd')}</lastmod>
-            <changefreq>monthly</changefreq>
-            <priority>0.7</priority>
-        </url>
-        <url>
-            <loc>${url}/blog</loc>
-            <lastmod>${format(new Date(), 'yyyy-MM-dd')}</lastmod>
-            <changefreq>weekly</changefreq>
-            <priority>0.8</priority>
-        </url>
-        ${entries
-          .map(
-            (entry) => `
-            <url>
-                <loc>${url}/blog/${entry._raw.flattenedPath
-                  .toLowerCase()
-                  .replace(/\s+/g, '-')}</loc>
-                <lastmod>${format(
-                  new Date(entry.publishedAt),
-                  'yyyy-MM-dd',
-                )}</lastmod>
-                <changefreq>hourly</changefreq>
-                <priority>0.8</priority>
-            </url>
-        `,
-          )
-          .join('')}
-    </urlset>`;
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${urlBlocks.join('\n')}
+</urlset>
+`;
 
   try {
     fs.writeFileSync('./public/sitemap.xml', sitemap);
@@ -255,10 +255,14 @@ export async function generateRobotsTxt() {
       'Robots.txt/Info: Skipping robots.txt generation in development mode.',
     );
 
-  const robotsTxt = `User-agent: *
-    Allow: /
-    Sitemap: ${url}/sitemap.xml
-    `;
+  const robotsTxt = [
+    'User-agent: *',
+    'Allow: /',
+    'Disallow: /api/',
+    'Disallow: /auth/',
+    `Sitemap: ${url}/sitemap.xml`,
+    '',
+  ].join('\n');
 
   try {
     fs.writeFileSync('./public/robots.txt', robotsTxt);

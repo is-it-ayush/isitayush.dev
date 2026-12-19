@@ -1,0 +1,30 @@
+---
+title: 'private aws subnet પર ઇન્ટરનેટ માટે ઓછા પૈસા ચૂકવો.'
+publishedAt: 2025-02-13
+summary: 'aws પર private instances નો ખર્ચ બચાવવાની એક ટ્રિક.'
+tags:
+  - aws
+  - nat
+  - network
+---
+
+નાની અને મધ્યમ ટીમો માટે aws મોંઘું પડે છે. ગયા વર્ષે એની સાથે પ્રયોગો કરતી વખતે મને આ ટ્રિક મળી હતી.
+
+### સમસ્યા.
+
+ધારો કે તમારી પાસે એક vpc (`10.0.0.0/16`) છે, જેમાં એક public subnet (`10.0.0.0/24`) અને એક private subnet (`10.16.0.0/24`) છે. public instances ને public ip મળે છે અને એ ઇન્ટરનેટ સુધી પહોંચી શકે છે; private instances ડિફોલ્ટમાં **air-gapped** હોય છે.
+
+aws નો ડિફોલ્ટ ઉપાય _managed nat gateway_ છે, જેનો `ap-south-1` માં ખર્ચ ~**41 usd/મહિનો** (~**492 usd/વર્ષ**) થાય છે.
+
+### ઉપાય.
+
+[fck-nat](https://fck-nat.dev/) વાપરો — એ તમારા private subnet ના outbound traffic માટે એક નાનકડું `t4g.nano` proxy instance ચલાવે છે. [મેન્યુઅલ વેબ કન્સોલ ગાઈડ અહીં છે](https://fck-nat.dev/stable/deploying/#manual-web-console) (એમાં terraform અને cloudformation પણ કવર કરેલા છે).
+
+> એકવાર મેન્યુઅલ સેટઅપ જાતે કરીને જોજો, એટલે તમને સાચે સમજાશે કે traffic કેવી રીતે વહે છે.
+
+એક `t4g.nano` નો ખર્ચ ~**1 usd/મહિનો** (~**12 usd/વર્ષ**) થાય છે. એટલે વર્ષે ~**480 usd** ની બચત (~**97.5%**). યિપીપીપી!!
+
+### બોનસ ટિપ્સ.
+
+1. high availability માટે અલગ-અલગ availability zones માં એકથી વધુ fck-nat instances ચલાવો (મેં હજી આનો પ્રયોગ નથી કર્યો, પણ કામ કરવું જોઈએ).
+2. તમે તમારા લેપટોપથી private instances સુધી પહોંચવા માટે એને bastion host તરીકે પણ વાપરી શકો છો — મસ્ત કામ કરે છે.

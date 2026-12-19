@@ -1,0 +1,123 @@
+import type { Messages } from '../types';
+
+const messages: Messages = {
+  seo: {
+    defaultDescription:
+      'આયુષ ગુપ્તા — systems, infra, software & hardware પર કામ કરું છું. બ્લોગ અને પ્રોજેક્ટ્સ.',
+    blogTitle: 'બ્લોગ.',
+    blogDescription: 'મને રસપ્રદ લાગે એવી બાબતો વિશે હું ક્યારેક લખું છું.',
+    projectsTitle: 'પ્રોજેક્ટ્સ.',
+    projectsDescription: 'અહીં તમને મેં કામ કરેલા બધા પ્રોજેક્ટ્સ જોવા મળશે.',
+    signinTitle: 'સાઇન ઇન.',
+    notFoundTitle: '404.',
+    errorTitle: '500.',
+  },
+  nav: {
+    back: 'પાછા.',
+    projects: '/projects',
+    blog: '/blog',
+    taxId: 'Tax ID',
+    language: 'ભાષા.',
+    switchLanguage: 'ભાષા બદલો.',
+  },
+  theme: {
+    dark: 'ડાર્ક.',
+    light: 'લાઇટ.',
+    switchToLight: 'લાઇટ મોડ પર જાઓ.',
+    switchToDark: 'ડાર્ક મોડ પર જાઓ.',
+    toggle: 'થીમ બદલો.',
+  },
+  auth: {
+    signIn: 'સાઇન ઇન.',
+    signOut: 'સાઇન આઉટ.',
+    signInSuccessTitle: 'સફળ',
+    signInSuccessDesc: 'તમે {provider} થી સાઇન ઇન કર્યું છે',
+    signOutSuccessTitle: 'સફળ',
+    signOutSuccessDesc: 'તમે સફળતાપૂર્વક સાઇન આઉટ થઈ ગયા છો.',
+    signinHeading: 'સાઇન ઇન.',
+    signInWith: '{provider} થી સાઇન ઇન કરો.',
+  },
+  home: {
+    bio: 'હાય, હું આયુષ છું. હું systems, infra, software & hardware પર કામ કરું છું — અને બાકીના સમયે વધારે પડતું વિચારું છું. મને બિલાડીઓ, કોડ, ગણિત, ફિલોસોફી અને યુટ્યુબ પર exurb1a ના વિડીયો ગમે છે. અહીં તમને મારા બ્લોગ અને પ્રોજેક્ટ્સ મળશે. 🖤',
+    ageTooltip: 'આ ક્યારેય થોભતું નથી.',
+    copyGpgTooltip: 'gpg import કમાન્ડ કોપી કરો.',
+    gpgCopiedTitle: 'કોપી થઈ ગયું.',
+    gpgFallbackTitle: 'gpg કી.',
+    social: {
+      email: 'ઇમેઇલ',
+      github: 'github',
+      x: 'x',
+      meeting: 'મીટિંગ શેડ્યૂલ કરો',
+      linkedin: 'linkedin',
+    },
+  },
+  blog: {
+    searchPlaceholder: 'શોધો',
+    noResultsTitle: 'કોઈ પરિણામ મળ્યું નથી',
+    noResultsSubtitle: 'બીજો કોઈ શબ્દ શોધી જુઓ',
+    minRead: '{minutes} મિનિટ વાંચન',
+    views: 'વ્યૂઝ',
+    commentsHeading: 'કમેન્ટ્સ.',
+    sortOldest: 'કમેન્ટ્સ સૌથી જૂની પહેલા ગોઠવો.',
+    sortNewest: 'કમેન્ટ્સ સૌથી નવી પહેલા ગોઠવો.',
+    signInLink: 'સાઇન ઇન',
+    toComment: 'કમેન્ટ કરવા માટે.',
+    commentPlaceholder: 'કમેન્ટ લખો...સારી રીતે લખજો :3',
+    commentButton: 'કમેન્ટ.',
+    postCommentTooltip: 'કમેન્ટ પોસ્ટ કરો.',
+    replyPlaceholder: 'જવાબ લખો...',
+    editPlaceholder: 'કમેન્ટ લખો...',
+    post: 'પોસ્ટ.',
+    postReplyTooltip: 'જવાબ પોસ્ટ કરો.',
+    reply: 'જવાબ.',
+    replyTooltip: 'જવાબ આપો.',
+    cancel: 'રદ કરો.',
+    cancelReplyTooltip: 'જવાબ રદ કરો.',
+    cancelEditTooltip: 'ફેરફાર રદ કરો.',
+    save: 'સેવ.',
+    saveCommentTooltip: 'કમેન્ટ સેવ કરો.',
+    saveReplyTooltip: 'જવાબનો ફેરફાર સેવ કરો.',
+    edit: 'ફેરફાર.',
+    editCommentTooltip: 'કમેન્ટમાં ફેરફાર કરો.',
+    editReplyTooltip: 'જવાબમાં ફેરફાર કરો.',
+    delete: 'ડિલીટ.',
+    deleteCommentTooltip: 'કમેન્ટ ડિલીટ કરો.',
+    deleteReplyTooltip: 'જવાબ ડિલીટ કરો.',
+    toastSuccess: 'સફળ',
+    toastError: 'ભૂલ',
+    commentCreated: 'કમેન્ટ સફળતાપૂર્વક ઉમેરાઈ ગઈ.',
+    commentUpdated: 'કમેન્ટ સફળતાપૂર્વક અપડેટ થઈ ગઈ.',
+    commentDeleted: 'કમેન્ટ સફળતાપૂર્વક ડિલીટ થઈ ગઈ.',
+    replyPosted: 'જવાબ સફળતાપૂર્વક પોસ્ટ થયો.',
+    replyUpdated: 'જવાબ સફળતાપૂર્વક અપડેટ થયો.',
+    replyDeleted: 'જવાબ સફળતાપૂર્વક ડિલીટ થયો.',
+  },
+  projects: {
+    source: 'સોર્સ',
+    visit: 'મુલાકાત લો',
+    descriptions: {
+      aThing:
+        'A thing મારો પહેલો T3 પ્રોજેક્ટ હતો. મને એક એવું પ્લેટફોર્મ બનાવવાની જરૂર લાગી જ્યાં કોઈપણ પોતાનું નામ જાહેર કર્યા વગર દુનિયા સાથે પોતાના વિચારો અને આઈડિયા શેર કરી શકે. આ પ્રોજેક્ટથી મને જે મળ્યું એ મને ખરેખર ખૂબ ગમે છે, અને શરૂઆતમાં જે stack હું વાપરતો હતો એની સમજણ પણ ઘણી વધી.',
+      dimensionalRift:
+        "2022 ના ઉનાળામાં મેં threejs થી બનેલા કેટલાક ખરેખર સુંદર પ્રોજેક્ટ્સ જોયા એટલે મને પણ એ અજમાવવાની ઈચ્છા થઈ. ત્યારે વિચાર આવ્યો કે 'જો હું મારો પોર્ટફોલિયો three માં બનાવું તો?' GLSL સાથે કામ કરવાનું થયું એ સિવાય આખો પ્રોજેક્ટ બનાવવાની બહુ મજા આવી. GLSL તો સાવ માથાનો દુખાવો હતો. મારી સલાહ છે કે એનાથી દૂર જ રહેજો.",
+      wethics:
+        'Wethics એકદમ સાદી વેધર એપ છે. આ મારી પહેલી વેબ એપ હતી. આમાંથી હું API વિશે અને વેબસાઇટ પર સાદો ડેટા બતાવવા એનો ઉપયોગ કેવી રીતે કરવો એ શીખ્યો.',
+      isitayushDev:
+        'આ મહિને મેં ઇન્ટરનેટ પર મારો પોતાનો એક નાનકડો ખૂણો બનાવવાનો પ્રયત્ન કર્યો. અહીં હું મારા પ્રોજેક્ટ્સ મૂકીશ, બ્લોગ લખીશ અને વિચારો શેર કરીશ. આ પ્રોજેક્ટ પર કામ કરવાની મને ખૂબ મજા આવી અને ગર્વ છે કે હું બે અઠવાડિયામાં બધું જોડીને ઊભું કરી શક્યો.',
+      gameOfLife:
+        "કોઈ સિસ્ટમમાં આપમેળે ઊભરતી પેટર્ન (emergent behaviour) જોવામાં કંઈક અનોખી મજા છે. એમાં થોડો ગણિતનો જાદુ છે, પણ આખરે બધું થોડા બહુ સાદા નિયમો પર ટકેલું છે. આ પ્રોજેક્ટ p5.js ની મદદથી John Conway's Game of Life બનાવવાનો એક પ્રયત્ન હતો અને મને દરેક પળની મજા આવી.",
+      fa: 'મેં માત્ર 3 દિવસમાં સંપૂર્ણ રીતે rust માં એક ટર્મિનલ-બેઝ્ડ પાસવર્ડ મેનેજર બનાવ્યું. એ સ્ટોરને encrypt અને decrypt કરવા માટે gpg વાપરે છે. મને rust ખરેખર બહુ ગમી રહ્યું છે અને કદાચ એમાં હું હજી વધુ પ્રોજેક્ટ્સ બનાવીશ.',
+      ginti:
+        "મેં 'ginti.' અલગ-અલગ નંબર સિસ્ટમને ડિજિટ લોકની ઉપમાથી વિઝ્યુઅલાઇઝ કરવા માટે બનાવ્યું છે. મૂળભૂત રીતે આ એક ગણતરીની એપ છે, પણ એને વિઝ્યુઅલ રીતે બતાવે છે. 'ginti.' binary (base 2), octal (base 8), decimal (base 10) અને hexadecimal (base 16) સપોર્ટ કરે છે. આ પ્રોજેક્ટ પર કામ કરવાની મને બહુ મજા આવી અને એ લખતા લગભગ 16 કલાક લાગ્યા.",
+    },
+  },
+  errors: {
+    notFoundHeading: '404 : કંઈક ખોટું થયું.',
+    notFoundBody: 'તમે શોધી રહ્યા છો એ પેજ મળ્યું નથી. ફરીથી પ્રયત્ન કરશો?',
+    serverErrorHeading: '500 : કંઈક ખોટું થયું.',
+    serverErrorBody: 'રિક્વેસ્ટ પ્રોસેસ કરવામાં ભૂલ થઈ. ફરીથી પ્રયત્ન કરશો?',
+    goHome: 'હોમ પેજ પર જાઓ.',
+  },
+};
+
+export default messages;

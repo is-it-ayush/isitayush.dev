@@ -18,12 +18,20 @@ const entries = defineCollection({
       raw: s.raw(),
       code: s.mdx(),
     })
-    .transform(({ path, raw, code, ...entry }) => ({
-      ...entry,
-      slug: `/blog/${path.toLowerCase().replace(/\s+/g, '-')}`,
-      body: { raw, code },
-      _raw: { flattenedPath: path },
-    })),
+    .transform(({ path, raw, code, ...entry }) => {
+      const slashIdx = path.indexOf('/');
+      const locale = slashIdx === -1 ? 'en' : path.slice(0, slashIdx);
+      const stem = slashIdx === -1 ? path : path.slice(slashIdx + 1);
+      const slugId = stem.toLowerCase().replace(/\s+/g, '-');
+      return {
+        ...entry,
+        locale,
+        slugId,
+        slug: `/blog/${slugId}`,
+        body: { raw, code },
+        _raw: { flattenedPath: stem },
+      };
+    }),
 });
 
 export default defineConfig({

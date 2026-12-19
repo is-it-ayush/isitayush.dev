@@ -1,0 +1,96 @@
+---
+title: 'gpg आणि ssh मधला थोडक्यात प्रवास.'
+publishedAt: 2023-03-26
+summary: 'gpg आणि ssh मधला फरक, आणि ज्या कमांड्स तुम्ही खरंच वापराल.'
+tags:
+  - security
+  - gpg
+  - ssh
+  - shell
+---
+
+> थोडक्यात;
+> ssh = रिमोट मशीनशी कनेक्ट होऊन shell मिळवणं.
+> gpg = डेटा एन्क्रिप्ट आणि साईन करणं.
+
+हेलसिंकी विद्यापीठात झालेल्या एका network sniffing हल्ल्यानंतर 1995 मध्ये ssh ची सुरुवात झाली (tatu ylönen). pgp 1991 मध्ये आलं (phil zimmermann), त्याचं openpgp म्हणून मानकीकरण झालं, आणि gnu ची मोफत आवृत्ती — **gpg** — 1999 मध्ये आली. वेगळी टूल्स, वेगळी कामं.
+
+### ssh.
+
+terminal वरून रिमोट मशीन्स मॅनेज करण्यासाठी ssh हा एक प्रोटोकॉल आहे (openssh ही त्याची नेहमीची आवृत्ती).
+
+```sh
+# client: generate a keypair
+ssh-keygen -b 4096
+
+# copy ~/.ssh/id_rsa.pub into ~/.ssh/authorized_keys on the server
+# (on debian server: sudo apt install openssh-server && sudo systemctl restart ssh)
+# (on windows: enable openssh server in optional features, keys go in %programdata%\ssh\authorized_keys)
+
+ssh user@server
+```
+
+windows ची एक गोम जिने माझे ३ दिवस खाल्ले: admin powershell मध्ये तुमचं नेमकं domain/username तपासा आणि backslash एस्केप करा (`ssh DOMAIN\\USERNAME@server`):
+
+```powershell
+[System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+```
+
+### gpg.
+
+gpg हे asymmetric keypairs वापरतं: तुमची **public key** लोकांना द्या म्हणजे तुम्ही कोण आहात ते कळेल, आणि तुमची **private key** जीवापाड जपून ठेवा.
+
+```sh
+# install: `sudo apt install gnupg` (debian) or gpg4win (windows)
+
+# generate a keypair (use 4096 bits, set an expiry, strong passphrase)
+gpg --full-generate-key
+
+# list keys / grab your long key id
+gpg --list-secret-keys --keyid-format LONG | grep pub
+
+# publish / search / import via a keyserver (keys.openpgp.org, keyserver.ubuntu.com)
+gpg --keyserver hkps://keys.openpgp.org --send-keys <key-id>
+gpg --keyserver hkps://keys.openpgp.org --search-keys <email>
+gpg --keyserver hkps://keys.openpgp.org --recv-keys <other-key-id>
+```
+
+#### एन्क्रिप्ट आणि डिक्रिप्ट.
+
+```sh
+gpg --encrypt -r <key-id-or-email> secret.txt   # outputs secret.txt.gpg
+gpg --decrypt secret.txt.gpg
+
+# pipe text directly without creating a file
+echo "secret" | gpg --encrypt -r <key-id-or-email>
+echo "<encrypted>" | gpg --decrypt
+```
+
+#### साईन आणि व्हेरिफाय.
+
+```sh
+gpg --sign hello.txt
+gpg --verify hello.txt.gpg
+```
+
+#### उपयोगी flags.
+
+| flag            | काय करतं                             |
+| --------------- | ------------------------------------ |
+| `--armor`       | binary ऐवजी ascii मध्ये आउटपुट देतं  |
+| `--output`      | निकाल एका ठराविक फाईलमध्ये लिहितं    |
+| `--detach-sign` | सही एका वेगळ्या फाईलमध्ये लिहितं     |
+| `--clearsign`   | इनलाईन सहीसह मजकूर वाचण्याजोगा ठेवतं |
+
+### बोनस.
+
+gpg टेस्ट करताना मी कसं तरी करून माझं zsh मोडून टाकलं.
+
+<Image
+  src="/assets/ssh-vs-gpg/bugged_zsh.png"
+  alt="हा पक्षी आहे का? विमान आहे का? नाही, हा buffer overflow आहे! (मला वाटतं)."
+  width={800}
+  height={400}
+/>
+
+अधिक माहितीसाठी [gnu privacy handbook](https://www.gnupg.org/gph/en/manual.html), हे [gpg चीटशीट](https://gock.net/blog/2020/gpg-cheat-sheet/), किंवा थेट `man gpg` / `man ssh` बघा. सोबत [gpg ने git commits साईन करणं](/blog/gpg-and-singing-commits) आणि [ssh च्या काही ट्रिक्स](/blog/ssh-can-do-what) पण वाचा. वाचल्याबद्दल धन्यवाद. बाय {'<'}3

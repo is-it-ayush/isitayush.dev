@@ -1,0 +1,143 @@
+---
+title: 'kubernetes का एक आसान-सा परिचय.'
+publishedAt: 2024-06-02
+summary: 'इसका बुनियादी आइडिया और लोकल मशीन पर 3-node का छोटा क्लस्टर.'
+tags:
+  - kubernetes
+  - cilium
+  - orchestration
+---
+
+kubernetes सीखना पहली बार vim सीखने जैसा लगता है. बिना 500 लाइन के लंबे-चौड़े भाषण के, ये रहा इसका असली आइडिया और साथ में 3-node का एक छोटा क्लस्टर जिस पर आप लोकल मशीन में हाथ साफ़ कर सकते हैं.
+
+### असली आइडिया.
+
+- **सब कुछ एक api object है.** आप अपनी पसंदीदा स्थिति (desired state) `yaml` में लिखते हैं, और **controllers** लगातार नज़र रखकर असलियत को उससे मिलाते रहते हैं.
+- **control-plane बनाम workers.** control-plane (master) काम को एक "job book" में शेड्यूल करता है; worker nodes उसे देखकर असली काम चलाते हैं.
+- **pods** सबसे छोटी इकाई हैं — आमतौर पर एक container, कभी-कभी उसके साथ कुछ एक्स्ट्रा **sidecars**.
+- **cni plugin.** kubernetes अपने आप pod नेटवर्किंग लेकर नहीं आता. हम [cilium](https://cilium.io/) इस्तेमाल करेंगे और `kube-proxy` को छोड़ देंगे.
+
+### 3-node लैब खड़ा करना.
+
+[qemu/kvm](https://www.qemu.org/download/#linux) + [virt-manager](https://virt-manager.org/) (या जो भी hypervisor आपको पसंद हो) से 3 debian vm बना लो (2+ cpu, 2gb+ ram, 15gb+ disk). हर एक को अलग hostname दे दो (जैसे `sudo hostnamectl hostname ip-10-0-158-51`).
+
+#### 1. बेसिक node तैयारी (तीनों vms पर).
+
+swap बंद करो (`swapoff -a` और `/etc/fstab` में swap वाली लाइन को comment कर दो), kernel modules लोड करो, `containerd` सेट करो, और `kubeadm`/`kubelet`/`kubectl` + `helm` इंस्टॉल करो:
+
+```sh
+# kernel modules + sysctl
+cat <<EOF | sudo tee /etc/modules-load.d/k8s.conf
+overlay
+br_netfilter
+EOF
+sudo modprobe overlay && sudo modprobe br_netfilter
+
+cat <<EOF | sudo tee /etc/sysctl.d/k8s.conf
+net.bridge.bridge-nf-call-iptables  = 1
+net.bridge.bridge-nf-call-ip6tables = 1
+net.ipv4.ip_forward                 = 1
+EOF
+sudo sysctl --system
+
+# containerd with systemd cgroups
+sudo apt-get install -y containerd apt-transport-https ca-certificates curl gnupg
+sudo mkdir -p /etc/containerd
+containerd config default | sudo tee /etc/containerd/config.toml
+sudo sed -i 's/SystemdCgroup = false/SystemdCgroup = true/' /etc/containerd/config.toml
+
+# kubernetes packages
+curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.30/deb/Release.key | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.30/deb/ /' | sudo tee /etc/apt/sources.list.d/kubernetes.list
+sudo apt-get update && sudo apt-get install -y kubelet kubeadm kubectl
+
+# helm
+curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+```
+
+_(दो worker क्लोन करने से पहले इस बेस vm का स्नैपशॉट ले लेना — जब कुछ टूटेगा (और टूटेगा ही), तो घंटों बच जाएँगे.)_
+
+#### 2. control-plane चालू करो + cilium + workers जोड़ो.
+
+control-plane node पर:
+
+```sh
+cat <<EOF > cluster-init.yaml
+apiVersion: kubeadm.k8s.io/v1beta3
+kind: ClusterConfiguration
+networking:
+  podSubnet: 69.96.0.0/16
+  serviceSubnet: 69.97.0.0/16
+---
+apiVersion: kubeadm.k8s.io/v1beta3
+kind: InitConfiguration
+skipPhases:
+  - "addon/kube-proxy"
+EOF
+
+sudo kubeadm init --config cluster-init.yaml
+
+mkdir -p $HOME/.kube
+sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
+sudo chown $(id -u):$(id -g) $HOME/.kube/config
+```
+
+cilium इंस्टॉल करो (`<CONTROL_PLANE_IP>` की जगह `kubeadm join` में दिखी ip डाल देना):
+
+```sh
+helm repo add cilium https://helm.cilium.io/
+helm install cilium cilium/cilium --version 1.15.5 --namespace kube-system \
+  --set rollOutCiliumPods=true \
+  --set hubble.enabled=true --set hubble.relay.enabled=true --set hubble.ui.enabled=true \
+  --set ipam.operator.clusterPoolIPv4PodCIDRList="{69.96.0.0/16}" \
+  --set kubeProxyReplacement=true \
+  --set k8sServiceHost=<CONTROL_PLANE_IP> \
+  --set k8sServicePort=6443
+```
+
+पहले प्रिंट हुई `kubeadm join ...` कमांड बाकी दोनों vms पर (root की तरह) चलाओ, फिर `kubectl get nodes` और `kubectl get pods -A` से चेक कर लो.
+
+### nginx डिप्लॉय करना.
+
+एक [deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) stateless ऐप की replicas को चलता रखता है; एक [service](https://kubernetes.io/docs/concepts/services-networking/service/) उन्हें क्लस्टर के अंदर या बाहर से एक्सेस करने लायक बनाती है.
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-svc
+spec:
+  type: ClusterIP # switch to NodePort to reach it from your host
+  ports:
+    - port: 80
+      targetPort: 80
+  selector:
+    name: nginx
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-deployment
+spec:
+  selector:
+    matchLabels:
+      name: nginx
+  replicas: 2
+  template:
+    metadata:
+      labels:
+        name: nginx
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+```
+
+`kubectl apply -f nginx-deploy.yaml` से इसे लागू करो. `ClusterIP` को `curl http://<cluster-ip>` से टेस्ट करो, फिर `type: ClusterIP` को बदलकर `type: NodePort` करो, फिर से लागू करो, और अपने ब्राउज़र में `http://<any-node-ip>:<nodeport>` खोलो.
+
+### बस इतना ही.
+
+चीज़ें तोड़ने-जोड़ने और असल में kubernetes सीखने के लिए इतना काफी है. कोई सवाल हो? नीचे कमेंट करो या [मुझे ट्वीट करो](https://x.com/intent/post?text=Hey+%40is_it_ayush%2C+I+had+a+question). सुबह के 4 बज रहे हैं और मेरी हालत बहुत थकी हुई है — मिलते हैं अगली पोस्ट में.

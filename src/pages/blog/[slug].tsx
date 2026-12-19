@@ -1,14 +1,19 @@
-import { allEntries } from '@src/lib/content';
+import { allEntries, getEntryBySlug } from '@src/lib/content';
 import { Avatar, AvatarFallback, AvatarImage } from '@src/components/ui/Avatar';
 import { url } from '../../../next-seo.config';
 import { SplitParagraphIntoLines } from '@src/components/blogs/SplitParagraphIntoLines';
 import { Image } from '@src/components/ui/Image';
 import { Page } from '@src/components/ui/Page';
 import { Tag } from '@src/components/ui/Tag';
-import { format, parseISO } from 'date-fns';
+import {
+  formatDate,
+  getAlternateLinks,
+  localizedUrl,
+  useI18n,
+} from '@src/i18n';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
-import type { GetStaticProps } from 'next';
+import type { GetStaticPathsContext, GetStaticPropsContext } from 'next';
 import { useSession } from 'next-auth/react';
 import { MDXContent } from '@src/components/ui/MDXContent';
 import { NextSeo } from '@src/components/Seo';
@@ -16,7 +21,7 @@ import type { InferGetStaticPropsType } from 'next/types';
 import readingTime from 'reading-time';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useHotkeys } from 'react-hotkeys-hook';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentPropsWithoutRef } from 'react';
 import { useRouter } from 'next/router';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -66,6 +71,12 @@ const commentListAnimation = {
 const mdxcomponents = {
   Image,
   SplitParagraphIntoLines,
+  a: ({ href = '', ...props }: ComponentPropsWithoutRef<'a'>) => {
+    if (href.startsWith('/blog/')) {
+      return <Link href={href} {...props} />;
+    }
+    return <a href={href} {...props} />;
+  },
 };
 
 export const CreateCommentSchema = z.object({
@@ -80,7 +91,8 @@ export default function Entry({
   const session = useSession();
   const router = useRouter();
   const { toast } = useToast();
-  const [slug, setSlug] = useState<string>('');
+  const { locale, t, meta } = useI18n();
+  const slug = data?.entry?.slugId ?? '';
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
   // GET | post query | /api/post/<slug> | { views: number, comments: Comment[] }
@@ -102,31 +114,30 @@ export default function Entry({
 
   // handle slug
   useEffect(() => {
-    (async () => {
-      if (!data.entry) {
-        await router.replace(
-          `/500?error=${encodeURIComponent(
-            'It seems like there was an error while getting the post entry.',
-          )}`,
-        );
-      } else {
-        setSlug(
-          data.entry._raw.flattenedPath.toLowerCase().replace(/\s+/g, '-'),
-        );
-        commentCreateForm.setValue(
-          'slug',
-          data.entry._raw.flattenedPath.toLowerCase().replace(/\s+/g, '-'),
-        );
-      }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run only on mount.
-  }, []);
+    if (!data.entry) {
+      router.replace(
+        `/500?error=${encodeURIComponent(
+          'It seems like there was an error while getting the post entry.',
+        )}`,
+      );
+      return;
+    }
+    commentCreateForm.setValue('slug', data.entry.slugId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sync when entry changes.
+  }, [data.entry?.slugId]);
   async function onCreateComment(values: CreateCommentSchema) {
     const res = await postCommentMutation.mutateAsync(values);
     if ('error' in res) {
-      toast({ title: 'Error', description: res.error, variant: 'destructive' });
+      toast({
+        title: t.blog.toastError,
+        description: res.error,
+        variant: 'destructive',
+      });
     } else {
-      toast({ title: 'Success', description: 'Comment created successfully.' });
+      toast({
+        title: t.blog.toastSuccess,
+        description: t.blog.commentCreated,
+      });
     }
     commentCreateForm.setValue('comment', '');
     postsQuery.refetch();
@@ -143,32 +154,61 @@ export default function Entry({
     },
   );
 
+  const slugPath = data?.entry?.slugId;
+  const canonicalUrl = slugPath
+    ? localizedUrl(url, `/blog/${slugPath}`, locale)
+    : undefined;
+  const alternates = slugPath
+    ? getAlternateLinks(url, `/blog/${slugPath}`)
+    : undefined;
+  const ogImageUrl = slugPath ? `${url}/og/${slugPath}.png` : undefined;
+  const minutes = data?.entry?.body.raw
+    ? Math.max(1, Math.round(readingTime(data.entry.body.raw).minutes))
+    : 0;
+
   return (
     <Page>
       <article className="flex flex-col min-w-[300px] mt-10 lg:max-w-[500px] gap-6">
         <NextSeo
           title={data?.entry?.title}
           description={data?.entry?.summary}
+          canonical={canonicalUrl}
+          alternates={alternates}
+          jsonLd={
+            data?.entry
+              ? {
+                  '@context': 'https://schema.org',
+                  '@type': 'BlogPosting',
+                  headline: data.entry.title,
+                  description: data.entry.summary,
+                  datePublished: data.entry.publishedAt,
+                  url: canonicalUrl,
+                  image: ogImageUrl,
+                  inLanguage: meta.intlLocale,
+                  keywords: data.entry.tags?.join(', '),
+                  author: {
+                    '@type': 'Person',
+                    name: 'Ayush Gupta',
+                    url,
+                  },
+                }
+              : undefined
+          }
           openGraph={{
             title: data?.entry?.title,
             description: data?.entry?.summary,
-            url: new URL(
-              `${url}/blog/${data?.entry?._raw.flattenedPath
-                .toLowerCase()
-                .replace(/\s+/g, '-')}`,
-            ).href,
-            images: [
-              {
-                url: new URL(
-                  `${url}/og/${data?.entry?._raw.flattenedPath
-                    .toLowerCase()
-                    .replace(/\s+/g, '-')}.png`,
-                ).href,
-                width: 1200,
-                height: 630,
-                alt: data?.entry?.title,
-              },
-            ],
+            url: canonicalUrl,
+            locale: meta.ogLocale,
+            images: ogImageUrl
+              ? [
+                  {
+                    url: ogImageUrl,
+                    width: 1200,
+                    height: 630,
+                    alt: data?.entry?.title,
+                  },
+                ]
+              : undefined,
             type: 'article',
             article: {
               publishedTime: data?.entry?.publishedAt,
@@ -177,7 +217,7 @@ export default function Entry({
             },
           }}
         />
-        <span className="my-4 text-4xl font-medium">{data?.entry?.title}</span>
+        <h1 className="my-4 text-4xl font-medium">{data?.entry?.title}</h1>
         <div className="flex flex-col gap-2">
           {data?.entry?.tags && (
             <div className="flex flex-row gap-2">
@@ -188,7 +228,7 @@ export default function Entry({
           )}
           {data?.entry?.publishedAt && (
             <span className="text-sm font-light">
-              {format(parseISO(data?.entry?.publishedAt), 'LLLL d, yyyy')}
+              {formatDate(data.entry.publishedAt, locale)}
             </span>
           )}
           <div className="flex flex-row gap-2 items-center justify-between">
@@ -212,10 +252,10 @@ export default function Entry({
                     transition={slugViewAnim.transition}
                   >
                     <span className="text-sm font-light my-0">
-                      {Intl.NumberFormat('en-IN').format(
+                      {Intl.NumberFormat(meta.intlLocale).format(
                         postsQuery.data.data.views,
                       )}{' '}
-                      views
+                      {t.blog.views}
                     </span>
                   </motion.div>
                 )
@@ -229,7 +269,7 @@ export default function Entry({
                   transition={{ duration: 0.3, delay: 0.5 }}
                 >
                   <span className="font-light text-sm my-0">
-                    {readingTime(data.entry.body.raw).text}
+                    {t.blog.minRead.replace('{minutes}', String(minutes))}
                   </span>
                 </motion.div>
               )}
@@ -247,12 +287,12 @@ export default function Entry({
         <div className="flex flex-col gap-6">
           <div className="flex flex-row justify-between">
             <span className="text-4xl font-semibold">
-              {postsQuery.data?.data?.comments.length} comments.
+              {postsQuery.data?.data?.comments.length} {t.blog.commentsHeading}
             </span>
             <Button
-              tooltip={`sort comments by ${
-                sortOrder === 'asc' ? 'oldest' : 'newest'
-              } first.`}
+              tooltip={
+                sortOrder === 'asc' ? t.blog.sortOldest : t.blog.sortNewest
+              }
               className="font-light p-2"
               onClick={() => {
                 setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
@@ -291,9 +331,9 @@ export default function Entry({
                           <Button
                             type="submit"
                             className="font-light"
-                            tooltip="post comment."
+                            tooltip={t.blog.postCommentTooltip}
                           >
-                            comment.
+                            {t.blog.commentButton}
                           </Button>
                         </div>
                       </div>
@@ -305,7 +345,7 @@ export default function Entry({
                             <FormControl>
                               <textarea
                                 className="w-full bg-[#e8e8e8] dark:bg-black/95 border-b-2 border-white dark:border-white/5 p-2 text-black dark:text-white"
-                                placeholder="write a comment...be nice :3"
+                                placeholder={t.blog.commentPlaceholder}
                                 {...field}
                               />
                             </FormControl>
@@ -324,9 +364,9 @@ export default function Entry({
                     router.asPath,
                   )}`}
                 >
-                  sign in
+                  {t.blog.signInLink}
                 </Link>{' '}
-                to comment.
+                {t.blog.toComment}
               </span>
             )}
           </div>
@@ -358,12 +398,16 @@ export default function Entry({
   );
 }
 
-export const getStaticPaths = async () => {
-  const paths = allEntries.map((entry) => ({
-    params: {
-      slug: entry._raw.flattenedPath.toLowerCase().replace(/\s+/g, '-'),
-    },
-  }));
+export const getStaticPaths = async ({ locales }: GetStaticPathsContext) => {
+  const targetLocales = locales ?? ['en'];
+  const paths = targetLocales.flatMap((locale) =>
+    allEntries.map((entry) => ({
+      params: {
+        slug: entry.slugId,
+      },
+      locale,
+    })),
+  );
 
   return {
     paths,
@@ -372,17 +416,16 @@ export const getStaticPaths = async () => {
 };
 export async function getStaticProps({
   params,
-}: GetStaticProps & { params: { slug: string } }) {
-  const entry = allEntries.find(
-    (entry) =>
-      entry._raw.flattenedPath.toLowerCase().replace(/\s+/g, '-') ===
-      params.slug,
-  );
+  locale,
+}: GetStaticPropsContext<{ slug: string }>) {
+  const entry = params?.slug
+    ? getEntryBySlug(params.slug, locale ?? 'en')
+    : undefined;
 
   return {
     props: {
       data: {
-        entry: entry,
+        entry,
       },
     },
   };

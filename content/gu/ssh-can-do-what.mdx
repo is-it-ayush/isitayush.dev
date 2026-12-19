@@ -1,0 +1,36 @@
+---
+title: 'રોકાઓ..ssh આ પણ કરી શકે?'
+publishedAt: 2024-03-28
+summary: 'ssh ની એવી વાતો જે કદાચ તમને ખબર નહોતી.'
+tags:
+  - ssh
+  - server
+---
+
+મોટાભાગના લોકો ssh આ રીતે વાપરે છે: `connect -> કામ કરો -> disconnect`. અહીં બીજી બે ટ્રિક છે જેણે મારો દિવસ બચાવ્યો છે.
+
+### ઇન્ટરનેટને અડ્યા વગર ફાઇલો કોપી કરો.
+
+કોઈ અજાણી સર્વિસ પર અપલોડ કર્યા વગર રિમોટ મશીન પરથી logs ખેંચવા છે? `scp` વાપરો:
+
+```sh
+# scp <user>@<remote_ip>:<remote_path> <local_path>
+scp ayush@10.0.191.144:/home/ayush/sysdump.tar.gz ./sysdump.tar.gz
+```
+
+### રિમોટ સર્વિસને લોકલી tunnel કરો.
+
+ધારો કે કોઈ private મશીન પર `0.0.0.0:80` પર ડેશબોર્ડ ચાલી રહ્યું છે, જ્યાં તમે માત્ર ssh થી જ પહોંચી શકો છો. કોઈ firewall નિયમને અડ્યા વગર એને સીધું તમારા લેપટોપ પર forward કરો:
+
+```sh
+# ssh -N -L <local_port>:<remote_target_host>:<remote_target_port> <user>@<remote_ip>
+ssh -N -L 80:0.0.0.0:80 ayush@10.0.191.144
+
+# forward multiple ports at once
+ssh -N -L 80:0.0.0.0:80 -L 5432:0.0.0.0:5432 -L 21:0.0.0.0:21 ayush@10.0.191.144
+
+# works for remote kubernetes services too
+ssh -N -L 443:69.96.0.32:443 ayush@10.0.191.144
+```
+
+હવે `localhost:80` ખોલો, જાણે એ તમારા પોતાના મશીન પર જ ચાલી રહ્યું હોય. જો તમે ssh ને gpg સાથે સરખાવી રહ્યા હોવ, તો [gpg vs ssh](/blog/ssh-vs-gpg) જુઓ. વાંચવા બદલ આભાર. {'<'}3

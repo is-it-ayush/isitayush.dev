@@ -3,16 +3,22 @@ import { Page } from '@src/components/ui/Page';
 import { Separator } from '@src/components/ui/Separator';
 import type { InferGetStaticPropsType } from 'next';
 import { NextSeo } from '@src/components/Seo';
+import {
+  getAlternateLinks,
+  localizedUrl,
+  useI18n,
+  type ProjectKey,
+} from '@src/i18n';
 import { url } from '../../../next-seo.config';
 import type { Technologies } from '@src/lib/utils';
 
 export type Project = {
+  key: ProjectKey;
   name: string;
   timeline: {
     from: string;
     to?: string;
   };
-  description: string;
   technologies: (keyof Technologies)[];
   github?: string;
   website?: string;
@@ -21,15 +27,22 @@ export type Project = {
 export default function ProjectsPage({
   data,
 }: InferGetStaticPropsType<typeof getStaticProps>) {
+  const { locale, t, meta } = useI18n();
+  const canonicalUrl = localizedUrl(url, '/projects', locale);
+
   return (
     <Page className="flex flex-col gap-10 max-w-[400px] mt-10">
       <NextSeo
-        title="projects."
-        description="Here you'll find all the projects that I've worked on."
+        title={t.seo.projectsTitle}
+        description={t.seo.projectsDescription}
+        canonical={canonicalUrl}
+        alternates={getAlternateLinks(url, '/projects')}
+        openGraph={{ url: canonicalUrl, locale: meta.ogLocale }}
       />
+      <h1 className="sr-only">{t.seo.projectsTitle}</h1>
       {data.map((project, i) => {
         return (
-          <Node key={i} node={project}>
+          <Node key={project.key} node={project}>
             {i !== data.length - 1 && <Separator />}
           </Node>
         );
@@ -41,40 +54,38 @@ export default function ProjectsPage({
 export const getStaticProps = async () => {
   const project_data: Project[] = [
     {
+      key: 'aThing',
       name: 'a thing.',
       timeline: {
         from: new Date(Date.UTC(2022, 10, 10)).toISOString(),
         to: new Date(Date.UTC(2022, 11, 4)).toISOString(),
       },
       technologies: ['trpc', 'nextjs', 'tailwind', 'typescript', 'react'],
-      description:
-        'A thing, was my first T3 project. I felt the need to create a platform where anyone could share their thoughts & ideas with the world in an anonymous way. I really love what I achieved with this project & it gave me a greater understanding of the stack that I had when I began.',
       github: 'https://github.com/is-it-ayush/athing/',
       website: 'https://athing.isitayush.dev/',
     },
     {
+      key: 'dimensionalRift',
       name: 'dimensional rift.',
       timeline: {
         from: new Date(Date.UTC(2022, 3)).toISOString(),
       },
       technologies: ['threejs', 'javascript'],
-      description:
-        "Back in the summer of 2022, I really wanted to try threejs because I saw some really beautiful projects built with it. There it was, 'What if I could build my portfolio in three?'. The whole things was fun expect for when I had to work with GLSL. It was a total nightmare. I recommend you stay away from it.",
       github: 'https://github.com/is-it-ayush/dimensional_rift',
       website: 'https://dimensional-rift.vercel.app',
     },
     {
+      key: 'wethics',
       name: 'wethics.',
       timeline: {
         from: new Date(Date.UTC(2021, 4, 11)).toISOString(),
       },
       technologies: ['django', 'python'],
-      description:
-        "Wethics is just your average weather app. This was my first web app. I learnt about API's & how to use them to display basic data on a website.",
       github: 'https://github.com/is-it-ayush/wethics',
       website: 'https://wethics.isitayush.dev/',
     },
     {
+      key: 'isitayushDev',
       name: 'isitayush.dev',
       timeline: {
         from: new Date(Date.UTC(2023, 1, 5)).toISOString(),
@@ -87,41 +98,36 @@ export const getStaticProps = async () => {
         'tailwind',
         'react',
       ],
-      description:
-        "This month, I tried to create a corner on the internet that I could call mine. Here I'll showcase my projects, write blogs, share ideas. I really enjoyed working on this project & I'm proud I could put all the pieces together within two weeks.",
       github: 'https://github.com/is-it-ayush/isitayush.dev',
       website: url,
     },
     {
+      key: 'gameOfLife',
       name: 'game of life.',
       timeline: {
         from: new Date(Date.UTC(2023, 3, 2)).toISOString(),
       },
       technologies: ['p5', 'typescript'],
-      description:
-        "There is something unique about observing emergent behaviour in a system. There is a bit of mathematical magic in it but it all boils down to a few very simple rules. This project was an attempt to implement John Conway's Game of Life with p5.js & I enjoyed every bit of it.",
       github: 'https://github.com/is-it-ayush/cellular-automata',
       website: 'https://gameoflife.isitayush.dev/',
     },
     {
+      key: 'fa',
       name: 'fa.',
       timeline: {
         from: new Date(Date.UTC(2023, 12)).toISOString(),
       },
       technologies: ['rust'],
-      description:
-        "I wrote a 'terminal' based password manager entirely in rust within 3 days. It uses gpg to encrypt and decrypt the underlying stores. I've been really liking rust & quite possibly build more with it.",
       github: 'https://github.com/is-it-ayush/fa',
       website: 'https://github.com/is-it-ayush/fa/releases/',
     },
     {
+      key: 'ginti',
       name: 'ginti.',
       timeline: {
         from: new Date(Date.UTC(2024, 3)).toISOString(),
       },
       technologies: ['nextjs', 'tailwind', 'typescript'],
-      description:
-        "I wrote 'ginti.' to visualize different number systems with the analogy of a digit lock. At it's core, it just a counting app but has a visual sense to it. 'ginti.' supports binary (base 2), octal (base 8), decimal (base 10) and hexadecimal (base 16). I really enjoyed working on this project and it took me around 16 hours to write it.",
       github: 'https://github.com/is-it-ayush/ginti',
       website: 'https://ginti.isitayush.dev/',
     },

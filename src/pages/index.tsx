@@ -1,20 +1,75 @@
 import { useEffect } from 'react';
+import type { GetStaticPropsContext } from 'next';
 import { generateRobotsTxt, generateSitemap, k } from '@src/lib/utils';
 import { allEntries } from '@src/lib/content';
 import { Page } from '@src/components/ui/Page';
+import { Button } from '@src/components/ui/Button';
+import { NextSeo } from '@src/components/Seo';
+import { toast } from '@src/lib/useToast';
 import Link from 'next/link';
-import { Headphones, Mail } from 'lucide-react';
-import { Github, Linkedin, Twitter } from '@src/components/ui/BrandIcons';
+import { CalendarClock, KeyRound, Mail } from 'lucide-react';
+import { Github, Linkedin, XLogo } from '@src/components/ui/BrandIcons';
 import { AgeCounter } from '@src/components/fragments/AgeCounter';
+import { getAlternateLinks, localizedUrl, useI18n } from '@src/i18n';
+import { url } from '../../next-seo.config';
+
+const gpgCommand = `curl -fsSL ${url}/gpg | gpg --import`;
 
 export default function Landing() {
+  const { locale, t, meta } = useI18n();
+  const canonicalUrl = localizedUrl(url, '/', locale);
+
   useEffect(() => {
     k();
   }, []);
 
+  const copyGpgCommand = async () => {
+    try {
+      await navigator.clipboard.writeText(gpgCommand);
+      toast({
+        title: t.home.gpgCopiedTitle,
+        description: gpgCommand,
+      });
+    } catch {
+      toast({
+        title: t.home.gpgFallbackTitle,
+        description: gpgCommand,
+      });
+    }
+  };
+
   return (
     <Page className="flex flex-row items-center justify-center gap-8">
-      <ul className="flex flex-col list-none w-fit text-4xl font-light border-2 border-transparent ext-black p-3  dark:text-white">
+      <NextSeo
+        description={t.seo.defaultDescription}
+        canonical={canonicalUrl}
+        alternates={getAlternateLinks(url, '/')}
+        openGraph={{ url: canonicalUrl, locale: meta.ogLocale }}
+        jsonLd={[
+          {
+            '@context': 'https://schema.org',
+            '@type': 'Person',
+            name: 'Ayush Gupta',
+            alternateName: 'isitayush',
+            url: canonicalUrl,
+            email: 'mailto:work@isitayush.dev',
+            sameAs: [
+              'https://github.com/is-it-ayush',
+              'https://x.com/is_it_ayush',
+              'https://www.linkedin.com/in/isitayush/',
+            ],
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'WebSite',
+            name: 'Ayush Gupta',
+            url: canonicalUrl,
+            inLanguage: meta.intlLocale,
+          },
+        ]}
+      />
+      <h1 className="sr-only">Ayush Gupta</h1>
+      <ul className="flex flex-col list-none w-fit text-4xl font-light border-2 border-transparent text-black p-3  dark:text-white">
         <li>a</li>
         <li>y</li>
         <li>u</li>
@@ -23,30 +78,58 @@ export default function Landing() {
         <li>.</li>
       </ul>
       <div className="flex flex-col gap-4 max-w-lg">
-        <span className="text-sm font-light">
-          Hi, I&apos;m Ayush. I do things. Sometimes I write code & the other
-          time&apos;s I overthink. I like cats, code, maths, philosophy &
-          exurb1a vids on youtube. You&apos;ll find all my blogs, thoughts &
-          projects here. 🖤
-        </span>
+        <span className="text-sm font-light">{t.home.bio}</span>
         <div className="flex flex-col gap-4 lg:flex-row justify-between font-extralight">
           <AgeCounter />
-          <div className="flex flex-row gap-2 lg:justify-end">
-            <Link href="mailto:work@isitayush.dev" target="_blank">
+          <div className="flex flex-row gap-2 lg:justify-end items-center">
+            <Link
+              href="mailto:work@isitayush.dev"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t.home.social.email}
+            >
               <Mail size={24} />
             </Link>
-            <Link href="https://github.com/is-it-ayush" target="_blank">
+            <Link
+              href="https://github.com/is-it-ayush"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t.home.social.github}
+            >
               <Github size={24} />
             </Link>
-            <Link href="https://twitter.com/is_it_ayush" target="_blank">
-              <Twitter size={24} />
+            <Link
+              href="https://x.com/is_it_ayush"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t.home.social.x}
+            >
+              <XLogo size={24} />
             </Link>
-            <Link href="https://cal.com/isitayush/quick-chat" target="_blank">
-              <Headphones size={24} />
+            <Link
+              href="https://cal.com/isitayush/quick-chat"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t.home.social.meeting}
+            >
+              <CalendarClock size={24} />
             </Link>
-            <Link href="https://www.linkedin.com/in/isitayush/" target="_blank">
+            <Link
+              href="https://www.linkedin.com/in/isitayush/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t.home.social.linkedin}
+            >
               <Linkedin size={24} />
             </Link>
+            <Button
+              type="button"
+              tooltip={t.home.copyGpgTooltip}
+              onClick={copyGpgCommand}
+              className="cursor-pointer"
+            >
+              <KeyRound size={24} />
+            </Button>
           </div>
         </div>
       </div>
@@ -54,10 +137,12 @@ export default function Landing() {
   );
 }
 
-export async function getStaticProps() {
-  // pages router workaround to generate a sitemap & robots.txt
-  await generateSitemap(allEntries);
-  await generateRobotsTxt();
+export async function getStaticProps({ locale }: GetStaticPropsContext) {
+  // pages router workaround to generate a sitemap & robots.txt once
+  if ((locale ?? 'en') === 'en') {
+    await generateSitemap(allEntries);
+    await generateRobotsTxt();
+  }
 
   return {
     props: {},

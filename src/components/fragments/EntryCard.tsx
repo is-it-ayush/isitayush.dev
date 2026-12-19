@@ -1,7 +1,7 @@
 import type { Entry } from '@src/lib/content';
 import { Container } from '@src/components/ui/Container';
 import { Tag } from '@src/components/ui/Tag';
-import { format, parseISO } from 'date-fns';
+import { formatDate, useI18n } from '@src/i18n';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -23,7 +23,9 @@ export function EntryCard({
   search: string;
   children?: ReactNode;
 }) {
+  const { locale, t } = useI18n();
   const searchTerms = search.toLowerCase().split(' ');
+  const minutes = Math.max(1, Math.round(readingTime(entry.body.raw).minutes));
   return (
     <>
       <motion.div
@@ -45,11 +47,11 @@ export function EntryCard({
                 />
               </span>
               <span className="text-sm text-gray-500 dark:text-gray-400">
-                {format(parseISO(entry.publishedAt), 'LLLL d, yyyy')}
+                {formatDate(entry.publishedAt, locale)}
               </span>
-              {entry.body.code && (
+              {entry.body.raw && (
                 <span className="font-light text-sm my-0">
-                  {readingTime(entry.body.raw).text}
+                  {t.blog.minRead.replace('{minutes}', String(minutes))}
                 </span>
               )}
             </div>

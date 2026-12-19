@@ -1,0 +1,143 @@
+---
+title: 'kubernetes-നെക്കുറിച്ചൊരു ലളിതമായ പരിചയം.'
+publishedAt: 2024-06-02
+summary: 'അടിസ്ഥാന ആശയവും ഒരു മിനിമൽ 3-നോഡ് ലോക്കൽ ക്ലസ്റ്ററും.'
+tags:
+  - kubernetes
+  - cilium
+  - orchestration
+---
+
+ആദ്യമായി kubernetes പഠിക്കുന്നത് ആദ്യമായി vim പഠിക്കുന്നതുപോലെയാണ് തോന്നുക. 500 വരി ചുറ്റിവളച്ച് പോകാതെ ഇതിന്റെ പ്രധാന ആശയം ഇവിടെ പറയാം; കൂടെ നിങ്ങൾക്ക് ലോക്കലായി പരീക്ഷിച്ചു നോക്കാൻ ഒരു മിനിമൽ 3-നോഡ് ക്ലസ്റ്ററും.
+
+### പ്രധാന ആശയം.
+
+- **എല്ലാം ഒരു api object ആണ്.** നിങ്ങൾ ആഗ്രഹിക്കുന്ന സ്റ്റേറ്റ് `yaml`-ൽ എഴുതിക്കൊടുക്കും; യാഥാർത്ഥ്യം അതുമായി ഒത്തുപോകുന്നതുവരെ **controllers** അത് നോക്കി ക്രമീകരിച്ചുകൊണ്ടിരിക്കും.
+- **control-plane vs workers.** control-plane (master) ജോലികൾ ഒരു "ജോബ് ബുക്കിൽ" എഴുതിവെക്കും; worker നോഡുകൾ അത് നോക്കി യഥാർത്ഥ വർക്ക്‌ലോഡുകൾ റൺ ചെയ്യും.
+- **pods** ആണ് ഏറ്റവും ചെറിയ യൂണിറ്റ് — സാധാരണയായി ഒരു container, ചിലപ്പോൾ അതിനൊപ്പം അധിക **sidecars**-ഉം.
+- **cni plugin.** kubernetes-നൊപ്പം ഡിഫോൾട്ടായി pod networking വരില്ല. നമ്മൾ [cilium](https://cilium.io/) ഉപയോഗിക്കും, `kube-proxy` ഒഴിവാക്കും.
+
+### ഒരു 3-നോഡ് ലാബ് സെറ്റപ്പ് ചെയ്യാം.
+
+[qemu/kvm](https://www.qemu.org/download/#linux) + [virt-manager](https://virt-manager.org/) (അല്ലെങ്കിൽ നിങ്ങൾക്കിഷ്ടമുള്ള ഏതെങ്കിലും hypervisor) വഴി 3 debian vm-കൾ (2+ cpu, 2gb+ ram, 15gb+ disk) ഉണ്ടാക്കുക. ഓരോന്നിനും വേറെ വേറെ hostname കൊടുക്കുക (ഉദാ: `sudo hostnamectl hostname ip-10-0-158-51`).
+
+#### 1. അടിസ്ഥാന നോഡ് തയ്യാറെടുപ്പ് (3 vm-കളിലും).
+
+swap ഓഫ് ചെയ്യുക (`swapoff -a`, പിന്നെ `/etc/fstab`-ൽ swap കമന്റ് ചെയ്യുക), kernel modules ലോഡ് ചെയ്യുക, `containerd` കോൺഫിഗർ ചെയ്യുക, `kubeadm`/`kubelet`/`kubectl` + `helm` ഇൻസ്റ്റാൾ ചെയ്യുക:
+
+```sh
+# kernel modules + sysctl
+cat <<EOF | sudo tee /etc/modules-load.d/k8s.conf
+overlay
+br_netfilter
+EOF
+sudo modprobe overlay && sudo modprobe br_netfilter
+
+cat <<EOF | sudo tee /etc/sysctl.d/k8s.conf
+net.bridge.bridge-nf-call-iptables  = 1
+net.bridge.bridge-nf-call-ip6tables = 1
+net.ipv4.ip_forward                 = 1
+EOF
+sudo sysctl --system
+
+# containerd with systemd cgroups
+sudo apt-get install -y containerd apt-transport-https ca-certificates curl gnupg
+sudo mkdir -p /etc/containerd
+containerd config default | sudo tee /etc/containerd/config.toml
+sudo sed -i 's/SystemdCgroup = false/SystemdCgroup = true/' /etc/containerd/config.toml
+
+# kubernetes packages
+curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.30/deb/Release.key | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.30/deb/ /' | sudo tee /etc/apt/sources.list.d/kubernetes.list
+sudo apt-get update && sudo apt-get install -y kubelet kubeadm kubectl
+
+# helm
+curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+```
+
+_(2 worker-കളായി ക്ലോൺ ചെയ്യുന്നതിന് മുമ്പ് ഈ base vm ഒന്ന് സ്നാപ്‌ഷോട്ട് ചെയ്തു വെക്കൂ — എപ്പോഴെങ്കിലും എന്തെങ്കിലും പൊട്ടിച്ചാൽ മണിക്കൂറുകൾ ലാഭിക്കാം.)_
+
+#### 2. control-plane init + cilium + workers ജോയിൻ ചെയ്യൽ.
+
+control-plane നോഡിൽ:
+
+```sh
+cat <<EOF > cluster-init.yaml
+apiVersion: kubeadm.k8s.io/v1beta3
+kind: ClusterConfiguration
+networking:
+  podSubnet: 69.96.0.0/16
+  serviceSubnet: 69.97.0.0/16
+---
+apiVersion: kubeadm.k8s.io/v1beta3
+kind: InitConfiguration
+skipPhases:
+  - "addon/kube-proxy"
+EOF
+
+sudo kubeadm init --config cluster-init.yaml
+
+mkdir -p $HOME/.kube
+sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
+sudo chown $(id -u):$(id -g) $HOME/.kube/config
+```
+
+cilium ഇൻസ്റ്റാൾ ചെയ്യുക (`kubeadm join`-ൽ പ്രിന്റ് ചെയ്ത ip വെച്ച് `<CONTROL_PLANE_IP>` മാറ്റുക):
+
+```sh
+helm repo add cilium https://helm.cilium.io/
+helm install cilium cilium/cilium --version 1.15.5 --namespace kube-system \
+  --set rollOutCiliumPods=true \
+  --set hubble.enabled=true --set hubble.relay.enabled=true --set hubble.ui.enabled=true \
+  --set ipam.operator.clusterPoolIPv4PodCIDRList="{69.96.0.0/16}" \
+  --set kubeProxyReplacement=true \
+  --set k8sServiceHost=<CONTROL_PLANE_IP> \
+  --set k8sServicePort=6443
+```
+
+നേരത്തെ പ്രിന്റ് ചെയ്ത `kubeadm join ...` കമാൻഡ് മറ്റേ 2 vm-കളിലും (root ആയി) റൺ ചെയ്യുക, എന്നിട്ട് `kubectl get nodes`, `kubectl get pods -A` എന്നിവ വെച്ച് ഉറപ്പാക്കുക.
+
+### nginx ഡിപ്ലോയ് ചെയ്യാം.
+
+ഒരു stateless ആപ്പിന്റെ replicas റൺ ചെയ്തുകൊണ്ടിരിക്കാൻ ഒരു [deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) സഹായിക്കുന്നു; ക്ലസ്റ്ററിന് അകത്തോ പുറത്തോ അവയെ എത്തിക്കാൻ ഒരു [service](https://kubernetes.io/docs/concepts/services-networking/service/) ഉപയോഗിക്കുന്നു.
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-svc
+spec:
+  type: ClusterIP # switch to NodePort to reach it from your host
+  ports:
+    - port: 80
+      targetPort: 80
+  selector:
+    name: nginx
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-deployment
+spec:
+  selector:
+    matchLabels:
+      name: nginx
+  replicas: 2
+  template:
+    metadata:
+      labels:
+        name: nginx
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+```
+
+`kubectl apply -f nginx-deploy.yaml` വെച്ച് അപ്ലൈ ചെയ്യുക. `curl http://<cluster-ip>` വെച്ച് `ClusterIP` ടെസ്റ്റ് ചെയ്യുക, പിന്നെ `type: ClusterIP` മാറ്റി `type: NodePort` ആക്കി വീണ്ടും അപ്ലൈ ചെയ്ത് ബ്രൗസറിൽ `http://<any-node-ip>:<nodeport>` തുറന്നു നോക്കൂ.
+
+### ഉപസംഹാരം.
+
+കാര്യങ്ങൾ പൊട്ടിച്ചും ശരിയാക്കിയും ശരിക്കും kubernetes പഠിക്കാൻ ഇത് ധാരാളം. ചോദ്യങ്ങളുണ്ടോ? താഴെ കമന്റ് ചെയ്യൂ അല്ലെങ്കിൽ [എനിക്ക് ട്വീറ്റ് ചെയ്യൂ](https://x.com/intent/post?text=Hey+%40is_it_ayush%2C+I+had+a+question). സമയം പുലർച്ചെ 4 മണിയായി, ഞാൻ ആകെ ക്ഷീണിച്ച് തളർന്നു — അടുത്ത പോസ്റ്റിൽ കാണാം.

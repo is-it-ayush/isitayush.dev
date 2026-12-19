@@ -1,0 +1,96 @@
+---
+title: 'gpg మరియు ssh లోకి ఒక లుక్.'
+publishedAt: 2023-03-26
+summary: 'gpg మరియు ssh మధ్య ఉన్న తేడా, ఇంకా మీరు నిజంగా వాడే కమాండ్స్.'
+tags:
+  - security
+  - gpg
+  - ssh
+  - shell
+---
+
+> tldr;
+> ssh = రిమోట్ మెషీన్‌కి కనెక్ట్ అయ్యి ఒక shell తీసుకోవడం.
+> gpg = డేటాని encrypt మరియు sign చేయడం.
+
+university of helsinki లో జరిగిన ఒక నెట్‌వర్క్ స్నిఫింగ్ అటాక్ తర్వాత 1995 లో ssh మొదలైంది (tatu ylönen). 1991 లో pgp మొదలైంది (phil zimmermann), అది openpgp గా స్టాండర్డైజ్ అయింది, ఆపై gnu యొక్క ఫ్రీ ఇంప్లిమెంటేషన్ — **gpg** — 1999 లో వచ్చింది. వేర్వేరు టూల్స్, వేర్వేరు పనులు.
+
+### ssh.
+
+ssh అనేది టెర్మినల్ ద్వారా రిమోట్ మెషీన్లను మేనేజ్ చేయడానికి వాడే ఒక ప్రోటోకాల్ (openssh అనేది కామన్ ఇంప్లిమెంటేషన్).
+
+```sh
+# client: generate a keypair
+ssh-keygen -b 4096
+
+# copy ~/.ssh/id_rsa.pub into ~/.ssh/authorized_keys on the server
+# (on debian server: sudo apt install openssh-server && sudo systemctl restart ssh)
+# (on windows: enable openssh server in optional features, keys go in %programdata%\ssh\authorized_keys)
+
+ssh user@server
+```
+
+నా 3 రోజుల టైమ్ తిన్న windows తలనొప్పి: admin powershell లో మీ ఎగ్జాక్ట్ domain/username చెక్ చేసి, backslash ని escape చేయండి (`ssh DOMAIN\\USERNAME@server`):
+
+```powershell
+[System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+```
+
+### gpg.
+
+gpg asymmetric keypairs వాడుతుంది: అది మీరే అని అందరికీ తెలియడానికి మీ **public key** షేర్ చేయండి, మీ **private key** ని ప్రాణం కంటే జాగ్రత్తగా కాపాడుకోండి.
+
+```sh
+# install: `sudo apt install gnupg` (debian) or gpg4win (windows)
+
+# generate a keypair (use 4096 bits, set an expiry, strong passphrase)
+gpg --full-generate-key
+
+# list keys / grab your long key id
+gpg --list-secret-keys --keyid-format LONG | grep pub
+
+# publish / search / import via a keyserver (keys.openpgp.org, keyserver.ubuntu.com)
+gpg --keyserver hkps://keys.openpgp.org --send-keys <key-id>
+gpg --keyserver hkps://keys.openpgp.org --search-keys <email>
+gpg --keyserver hkps://keys.openpgp.org --recv-keys <other-key-id>
+```
+
+#### encrypt & decrypt.
+
+```sh
+gpg --encrypt -r <key-id-or-email> secret.txt   # outputs secret.txt.gpg
+gpg --decrypt secret.txt.gpg
+
+# pipe text directly without creating a file
+echo "secret" | gpg --encrypt -r <key-id-or-email>
+echo "<encrypted>" | gpg --decrypt
+```
+
+#### sign & verify.
+
+```sh
+gpg --sign hello.txt
+gpg --verify hello.txt.gpg
+```
+
+#### ఉపయోగపడే flags.
+
+| flag            | అది ఏం చేస్తుంది                                   |
+| --------------- | -------------------------------------------------- |
+| `--armor`       | binary కి బదులుగా ascii అవుట్‌పుట్ ఇస్తుంది        |
+| `--output`      | రిజల్ట్‌ని ఒక నిర్దిష్ట ఫైల్‌లోకి రాస్తుంది        |
+| `--detach-sign` | సిగ్నేచర్‌ని వేరే ఫైల్‌లోకి రాస్తుంది              |
+| `--clearsign`   | inline సిగ్నేచర్‌తో టెక్స్ట్ చదువుకునేలా ఉంచుతుంది |
+
+### బోనస్.
+
+gpg టెస్ట్ చేస్తున్నప్పుడు నేను ఎలాగో zsh ని విరగ్గొట్టేశాను.
+
+<Image
+  src="/assets/ssh-vs-gpg/bugged_zsh.png"
+  alt="అది పక్షా? విమానమా? కాదు, buffer overflow! (నాకు తెలిసి)."
+  width={800}
+  height={400}
+/>
+
+మరిన్ని వివరాల కోసం [gnu privacy handbook](https://www.gnupg.org/gph/en/manual.html), ఈ [gpg cheatsheet](https://gock.net/blog/2020/gpg-cheat-sheet/), లేదా సింపుల్‌గా `man gpg` / `man ssh` చూడండి. అలాగే [gpg తో git కమిట్లను సైన్ చేయడం](/blog/gpg-and-singing-commits) మరియు [కొన్ని ssh ట్రిక్స్](/blog/ssh-can-do-what) కూడా చూడండి. చదివినందుకు థాంక్స్. బైబై {'<'}3
