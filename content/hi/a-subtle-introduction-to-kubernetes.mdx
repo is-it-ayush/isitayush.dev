@@ -1,29 +1,29 @@
 ---
-title: 'kubernetes का एक आसान-सा परिचय.'
+title: 'कुबरनेटिज़ का एक आसान-सा परिचय.'
 publishedAt: 2024-06-02
-summary: 'इसका बुनियादी आइडिया और लोकल मशीन पर 3-node का छोटा क्लस्टर.'
+summary: 'इसका बुनियादी विचार और स्थानीय मशीन पर 3-नोड का छोटा क्लस्टर.'
 tags:
   - kubernetes
   - cilium
   - orchestration
 ---
 
-kubernetes सीखना पहली बार vim सीखने जैसा लगता है. बिना 500 लाइन के लंबे-चौड़े भाषण के, ये रहा इसका असली आइडिया और साथ में 3-node का एक छोटा क्लस्टर जिस पर आप लोकल मशीन में हाथ साफ़ कर सकते हैं.
+कुबरनेटिज़ सीखना पहली बार विम सीखने जैसा लगता है. बिना 500 पंक्तियों के लंबे-चौड़े भाषण के, ये रहा इसका असली विचार और साथ में 3-नोड का एक छोटा क्लस्टर जिस पर आप स्थानीय मशीन में हाथ साफ़ कर सकते हैं.
 
-### असली आइडिया.
+### असली विचार.
 
-- **सब कुछ एक api object है.** आप अपनी पसंदीदा स्थिति (desired state) `yaml` में लिखते हैं, और **controllers** लगातार नज़र रखकर असलियत को उससे मिलाते रहते हैं.
-- **control-plane बनाम workers.** control-plane (master) काम को एक "job book" में शेड्यूल करता है; worker nodes उसे देखकर असली काम चलाते हैं.
-- **pods** सबसे छोटी इकाई हैं — आमतौर पर एक container, कभी-कभी उसके साथ कुछ एक्स्ट्रा **sidecars**.
-- **cni plugin.** kubernetes अपने आप pod नेटवर्किंग लेकर नहीं आता. हम [cilium](https://cilium.io/) इस्तेमाल करेंगे और `kube-proxy` को छोड़ देंगे.
+- **सब कुछ एक एपीआई ऑब्जेक्ट है.** आप अपनी वांछित स्थिति यामल (`yaml`) में लिखते हैं, और **नियंत्रक (कंट्रोलर)** लगातार नज़र रखकर असलियत को उससे मिलाते रहते हैं.
+- **कंट्रोल-प्लेन बनाम वर्कर.** कंट्रोल-प्लेन (मास्टर) काम को एक "कार्य पुस्तिका" में शेड्यूल करता है; वर्कर नोड्स उसे देखकर असली काम चलाते हैं.
+- **पॉड्स** सबसे छोटी इकाई हैं — आमतौर पर एक कंटेनर, कभी-कभी उसके साथ कुछ अतिरिक्त **साइडकार**.
+- **सीएनआई प्लगइन.** कुबरनेटिज़ अपने आप पॉड जालक्रम लेकर नहीं आता. हम [सिलियम](https://cilium.io/) इस्तेमाल करेंगे और `kube-proxy` को छोड़ देंगे.
 
-### 3-node लैब खड़ा करना.
+### 3-नोड प्रयोगशाला खड़ा करना.
 
-[qemu/kvm](https://www.qemu.org/download/#linux) + [virt-manager](https://virt-manager.org/) (या जो भी hypervisor आपको पसंद हो) से 3 debian vm बना लो (2+ cpu, 2gb+ ram, 15gb+ disk). हर एक को अलग hostname दे दो (जैसे `sudo hostnamectl hostname ip-10-0-158-51`).
+[क्यूईएमयू/केवीएम](https://www.qemu.org/download/#linux) + [वर्ट-मैनेजर](https://virt-manager.org/) (या जो भी हाइपरवाइज़र आपको पसंद हो) से 3 डेबियन वीएम बना लो (2+ सीपीयू, 2 जीबी+ रैम, 15 जीबी+ डिस्क). हर एक को अलग होस्टनेम दे दो (जैसे `sudo hostnamectl hostname ip-10-0-158-51`).
 
-#### 1. बेसिक node तैयारी (तीनों vms पर).
+#### 1. बुनियादी नोड तैयारी (तीनों वीएम पर).
 
-swap बंद करो (`swapoff -a` और `/etc/fstab` में swap वाली लाइन को comment कर दो), kernel modules लोड करो, `containerd` सेट करो, और `kubeadm`/`kubelet`/`kubectl` + `helm` इंस्टॉल करो:
+स्वैप बंद करो (`swapoff -a` और `/etc/fstab` में स्वैप वाली पंक्ति को टिप्पणी बना दो), कर्नेल मॉड्यूल लोड करो, `containerd` सेट करो, और `kubeadm`/`kubelet`/`kubectl` + `helm` इंस्टॉल करो:
 
 ```sh
 # kernel modules + sysctl
@@ -55,11 +55,11 @@ sudo apt-get update && sudo apt-get install -y kubelet kubeadm kubectl
 curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
 ```
 
-_(दो worker क्लोन करने से पहले इस बेस vm का स्नैपशॉट ले लेना — जब कुछ टूटेगा (और टूटेगा ही), तो घंटों बच जाएँगे.)_
+_(दो वर्कर क्लोन करने से पहले इस बेस वीएम का स्नैपशॉट ले लेना — जब कुछ टूटेगा (और टूटेगा ही), तो घंटों बच जाएँगे.)_
 
-#### 2. control-plane चालू करो + cilium + workers जोड़ो.
+#### 2. कंट्रोल-प्लेन चालू करो + सिलियम + वर्कर जोड़ो.
 
-control-plane node पर:
+कंट्रोल-प्लेन नोड पर:
 
 ```sh
 cat <<EOF > cluster-init.yaml
@@ -82,7 +82,7 @@ sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
 sudo chown $(id -u):$(id -g) $HOME/.kube/config
 ```
 
-cilium इंस्टॉल करो (`<CONTROL_PLANE_IP>` की जगह `kubeadm join` में दिखी ip डाल देना):
+सिलियम इंस्टॉल करो (`<CONTROL_PLANE_IP>` की जगह `kubeadm join` में दिखी आईपी डाल देना):
 
 ```sh
 helm repo add cilium https://helm.cilium.io/
@@ -95,11 +95,11 @@ helm install cilium cilium/cilium --version 1.15.5 --namespace kube-system \
   --set k8sServicePort=6443
 ```
 
-पहले प्रिंट हुई `kubeadm join ...` कमांड बाकी दोनों vms पर (root की तरह) चलाओ, फिर `kubectl get nodes` और `kubectl get pods -A` से चेक कर लो.
+पहले प्रिंट हुई `kubeadm join ...` कमांड बाकी दोनों वीएम पर (रूट की तरह) चलाओ, फिर `kubectl get nodes` और `kubectl get pods -A` से जाँच लो.
 
-### nginx डिप्लॉय करना.
+### एनजिनएक्स डिप्लॉय करना.
 
-एक [deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) stateless ऐप की replicas को चलता रखता है; एक [service](https://kubernetes.io/docs/concepts/services-networking/service/) उन्हें क्लस्टर के अंदर या बाहर से एक्सेस करने लायक बनाती है.
+एक [डिप्लॉयमेंट](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) स्टेटलेस ऐप की प्रतिकृतियों को चलता रखता है; एक [सेवा](https://kubernetes.io/docs/concepts/services-networking/service/) उन्हें क्लस्टर के अंदर या बाहर से पहुँचने लायक बनाती है.
 
 ```yaml
 apiVersion: v1
@@ -136,8 +136,8 @@ spec:
             - containerPort: 80
 ```
 
-`kubectl apply -f nginx-deploy.yaml` से इसे लागू करो. `ClusterIP` को `curl http://<cluster-ip>` से टेस्ट करो, फिर `type: ClusterIP` को बदलकर `type: NodePort` करो, फिर से लागू करो, और अपने ब्राउज़र में `http://<any-node-ip>:<nodeport>` खोलो.
+`kubectl apply -f nginx-deploy.yaml` से इसे लागू करो. `ClusterIP` को `curl http://<cluster-ip>` से परखो, फिर `type: ClusterIP` को बदलकर `type: NodePort` करो, फिर से लागू करो, और अपने ब्राउज़र में `http://<any-node-ip>:<nodeport>` खोलो.
 
 ### बस इतना ही.
 
-चीज़ें तोड़ने-जोड़ने और असल में kubernetes सीखने के लिए इतना काफी है. कोई सवाल हो? नीचे कमेंट करो या [मुझे ट्वीट करो](https://x.com/intent/post?text=Hey+%40is_it_ayush%2C+I+had+a+question). सुबह के 4 बज रहे हैं और मेरी हालत बहुत थकी हुई है — मिलते हैं अगली पोस्ट में.
+चीज़ें तोड़ने-जोड़ने और असल में कुबरनेटिज़ सीखने के लिए इतना काफ़ी है. कोई सवाल हो? नीचे टिप्पणी करो या [मुझे ट्वीट करो](https://x.com/intent/post?text=Hey+%40is_it_ayush%2C+I+had+a+question). सुबह के 4 बज रहे हैं और मेरी हालत बहुत थकी हुई है — मिलते हैं अगली पोस्ट में.

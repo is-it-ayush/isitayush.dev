@@ -1,29 +1,29 @@
 ---
-title: 'kubernetes-க்கு ஒரு மென்மையான அறிமுகம்.'
+title: 'குபர்நெட்டிஸுக்கு ஒரு மென்மையான அறிமுகம்.'
 publishedAt: 2024-06-02
-summary: 'அடிப்படை மனப் புரிதலும் ஒரு சிறிய 3-node உள்ளூர் cluster-உம்.'
+summary: 'அடிப்படை மனப் புரிதலும் ஒரு சிறிய 3-முனை உள்ளூர் கிளஸ்டரும்.'
 tags:
   - kubernetes
   - cilium
   - orchestration
 ---
 
-kubernetes கற்றுக்கொள்வது முதல் முறை vim கற்றுக்கொள்வது போலவே இருக்கும். 500-வரி சுற்றிவளைத்தல் இல்லாமல் அடிப்படைக் கருத்தையும், உங்கள் கணினியிலேயே தொட்டுப் பார்க்கக்கூடிய ஒரு சிறிய 3-node cluster-ஐயும் இங்கே பார்ப்போம்.
+குபர்நெட்டிஸ் கற்றுக்கொள்வது முதல் முறை விம் கற்றுக்கொள்வது போலவே இருக்கும். 500-வரி சுற்றிவளைத்தல் இல்லாமல் அடிப்படைக் கருத்தையும், உங்கள் கணினியிலேயே தொட்டுப் பார்க்கக்கூடிய ஒரு சிறிய 3-முனை கிளஸ்டரையும் இங்கே பார்ப்போம்.
 
 ### அடிப்படை மனப் புரிதல்.
 
-- **எல்லாமே ஒரு api object.** உங்களுக்கு வேண்டிய நிலையை `yaml`-ல் எழுதுவீர்கள்; **controllers** அதைக் கவனித்து, உண்மையான நிலை அதனுடன் பொருந்தும் வரை சரிசெய்து கொண்டே இருக்கும்.
-- **control-plane vs workers.** control-plane (master) வேலைகளை ஒரு "வேலைப் புத்தகத்தில்" (job book) குறித்து வைக்கும்; worker node-கள் அதைப் பார்த்து உண்மையான workload-களை இயக்கும்.
-- **pods** தான் மிகச்சிறிய அலகு — பொதுவாக ஒரே ஒரு container, சில சமயம் அதனுடன் கூடுதல் **sidecars**.
-- **cni plugin.** kubernetes-ல் pod networking இயல்பாக வராது. நாம் [cilium](https://cilium.io/) பயன்படுத்தி `kube-proxy`-ஐத் தவிர்க்கப் போகிறோம்.
+- **எல்லாமே ஒரு ஏபிஐ பொருள்.** உங்களுக்கு வேண்டிய நிலையை `yaml`-ல் எழுதுவீர்கள்; **கட்டுப்படுத்திகள்** அதைக் கவனித்து, உண்மையான நிலை அதனுடன் பொருந்தும் வரை சரிசெய்து கொண்டே இருக்கும்.
+- **கட்டுப்பாட்டுத் தளமும் பணி முனைகளும்.** கட்டுப்பாட்டுத் தளம் (முதன்மை) வேலைகளை ஒரு "வேலைப் புத்தகத்தில்" குறித்து வைக்கும்; பணி முனைகள் அதைப் பார்த்து உண்மையான பணிச்சுமைகளை இயக்கும்.
+- **பாட்கள்** தான் மிகச்சிறிய அலகு — பொதுவாக ஒரே ஒரு கொள்கலன், சில சமயம் அதனுடன் கூடுதல் **துணைக் கொள்கலன்கள்**.
+- **சிஎன்ஐ செருகுநிரல்.** குபர்நெட்டிஸில் பாட் பிணையப்படுத்தல் இயல்பாக வராது. நாம் [சிலியம்](https://cilium.io/) பயன்படுத்தி `kube-proxy`-ஐத் தவிர்க்கப் போகிறோம்.
 
-### ஒரு 3-node lab உருவாக்குதல்.
+### ஒரு 3-முனை ஆய்வகம் உருவாக்குதல்.
 
-[qemu/kvm](https://www.qemu.org/download/#linux) + [virt-manager](https://virt-manager.org/) (அல்லது உங்களுக்குப் பிடித்த எந்த hypervisor) வழியாக 3 debian vm-களை (2+ cpu, 2gb+ ram, 15gb+ disk) தொடங்குங்கள். ஒவ்வொன்றுக்கும் தனித்தனி hostname கொடுங்கள் (எ.கா. `sudo hostnamectl hostname ip-10-0-158-51`).
+[கியூஇஎம்யூ/கேவிஎம்](https://www.qemu.org/download/#linux) + [வர்ட்-மேனேஜர்](https://virt-manager.org/) (அல்லது உங்களுக்குப் பிடித்த எந்த ஹைப்பர்வைசர்) வழியாக 3 டெபியன் மெய்நிகர் இயந்திரங்களை (2+ சிபியு, 2 ஜிபி+ நினைவகம், 15 ஜிபி+ வட்டு) தொடங்குங்கள். ஒவ்வொன்றுக்கும் தனித்தனி புரவலர் பெயர் கொடுங்கள் (எ.கா. `sudo hostnamectl hostname ip-10-0-158-51`).
 
-#### 1. அடிப்படை node தயாரிப்பு (எல்லா 3 vm-களிலும்).
+#### 1. அடிப்படை முனை தயாரிப்பு (எல்லா 3 மெய்நிகர் இயந்திரங்களிலும்).
 
-swap-ஐ முடக்கி (`swapoff -a` மற்றும் `/etc/fstab`-ல் swap வரியை comment செய்யுங்கள்), kernel modules load செய்து, `containerd` அமைத்து, `kubeadm`/`kubelet`/`kubectl` + `helm` install செய்யுங்கள்:
+மாற்று நினைவகத்தை முடக்கி (`swapoff -a` மற்றும் `/etc/fstab`-ல் `swap` வரியை கருத்து வரியாக்குங்கள்), கருனி தொகுதிகளை ஏற்றி, `containerd` அமைத்து, `kubeadm`/`kubelet`/`kubectl` + `helm` நிறுவுங்கள்:
 
 ```sh
 # kernel modules + sysctl
@@ -55,11 +55,11 @@ sudo apt-get update && sudo apt-get install -y kubelet kubeadm kubectl
 curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
 ```
 
-_(2 worker-களை clone செய்வதற்கு முன் இந்த அடிப்படை vm-ஐ snapshot எடுத்து வையுங்கள் — ஏதாவது உடைந்தால் பல மணி நேரத்தை மிச்சப்படுத்தும்.)_
+_(2 பணி முனைகளை நகலெடுப்பதற்கு முன் இந்த அடிப்படை மெய்நிகர் இயந்திரத்தை நிலைப்படம் எடுத்து வையுங்கள் — ஏதாவது உடைந்தால் பல மணி நேரத்தை மிச்சப்படுத்தும்.)_
 
-#### 2. control-plane தொடக்கம் + cilium + workers இணைத்தல்.
+#### 2. கட்டுப்பாட்டுத் தளம் தொடக்கம் + சிலியம் + பணி முனைகள் இணைத்தல்.
 
-control-plane node-ல்:
+கட்டுப்பாட்டுத் தள முனையில்:
 
 ```sh
 cat <<EOF > cluster-init.yaml
@@ -82,7 +82,7 @@ sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
 sudo chown $(id -u):$(id -g) $HOME/.kube/config
 ```
 
-cilium install செய்யுங்கள் (`<CONTROL_PLANE_IP>` என்பதற்கு பதிலாக `kubeadm join`-ல் வந்த ip-ஐப் போடுங்கள்):
+சிலியம் நிறுவுங்கள் (`<CONTROL_PLANE_IP>` என்பதற்கு பதிலாக `kubeadm join`-ல் வந்த ஐபி-ஐப் போடுங்கள்):
 
 ```sh
 helm repo add cilium https://helm.cilium.io/
@@ -95,11 +95,11 @@ helm install cilium cilium/cilium --version 1.15.5 --namespace kube-system \
   --set k8sServicePort=6443
 ```
 
-முன்னாடி வந்த `kubeadm join ...` கட்டளையை மற்ற 2 vm-களிலும் (root-ஆக) இயக்குங்கள்; பிறகு `kubectl get nodes` மற்றும் `kubectl get pods -A` வைத்துச் சரிபாருங்கள்.
+முன்னாடி வந்த `kubeadm join ...` கட்டளையை மற்ற 2 மெய்நிகர் இயந்திரங்களிலும் (ரூட்-ஆக) இயக்குங்கள்; பிறகு `kubectl get nodes` மற்றும் `kubectl get pods -A` வைத்துச் சரிபாருங்கள்.
 
-### nginx deploy செய்தல்.
+### எஞ்சினெக்ஸ் அமலாக்குதல்.
 
-ஒரு [deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) stateless app-இன் நகல்களை (replicas) ஓட்டிக்கொண்டே இருக்கும்; ஒரு [service](https://kubernetes.io/docs/concepts/services-networking/service/) அவற்றை cluster-க்கு உள்ளேயோ வெளியேயோ வெளிப்படுத்தும்.
+ஒரு [அமலாக்கம்](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) நிலையற்ற செயலியின் நகல்களை ஓட்டிக்கொண்டே இருக்கும்; ஒரு [சேவை](https://kubernetes.io/docs/concepts/services-networking/service/) அவற்றை கிளஸ்டருக்கு உள்ளேயோ வெளியேயோ வெளிப்படுத்தும்.
 
 ```yaml
 apiVersion: v1
@@ -136,8 +136,8 @@ spec:
             - containerPort: 80
 ```
 
-`kubectl apply -f nginx-deploy.yaml` மூலம் apply செய்யுங்கள். `ClusterIP`-ஐ `curl http://<cluster-ip>` வைத்துச் சோதித்து, பிறகு `type: ClusterIP`-ஐ `type: NodePort` என மாற்றி மீண்டும் apply செய்து, உங்கள் browser-ல் `http://<any-node-ip>:<nodeport>` திறந்து பாருங்கள்.
+`kubectl apply -f nginx-deploy.yaml` மூலம் செயல்படுத்துங்கள். `ClusterIP`-ஐ `curl http://<cluster-ip>` வைத்துச் சோதித்து, பிறகு `type: ClusterIP`-ஐ `type: NodePort` என மாற்றி மீண்டும் செயல்படுத்தி, உங்கள் உலாவியில் `http://<any-node-ip>:<nodeport>` திறந்து பாருங்கள்.
 
 ### நிறைவாக.
 
-விஷயங்களை உடைத்து நிஜமாகவே kubernetes கற்றுக்கொள்ள இதுவே போதும். கேள்விகள் இருந்தால் கீழே comment பண்ணுங்க அல்லது [எனக்கு tweet பண்ணுங்க](https://x.com/intent/post?text=Hey+%40is_it_ayush%2C+I+had+a+question). மணி அதிகாலை 4, செம சோர்வாக இருக்கேன் — அடுத்த பதிவுல சந்திப்போம்.
+விஷயங்களை உடைத்து நிஜமாகவே குபர்நெட்டிஸ் கற்றுக்கொள்ள இதுவே போதும். கேள்விகள் இருந்தால் கீழே கருத்து பதிவிடுங்கள் அல்லது [எனக்கு ட்வீட் பண்ணுங்க](https://x.com/intent/post?text=Hey+%40is_it_ayush%2C+I+had+a+question). மணி அதிகாலை 4, செம சோர்வாக இருக்கேன் — அடுத்த பதிவுல சந்திப்போம்.

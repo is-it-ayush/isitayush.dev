@@ -1,29 +1,29 @@
 ---
-title: 'kubernetes ਦੀ ਇੱਕ ਸੌਖੀ ਜਿਹੀ ਜਾਣ-ਪਛਾਣ।'
+title: 'ਕੁਬਰਨੇਟਿਜ਼ ਦੀ ਇੱਕ ਸੌਖੀ ਜਿਹੀ ਜਾਣ-ਪਛਾਣ।'
 publishedAt: 2024-06-02
-summary: 'ਮੂਲ ਮਾਨਸਿਕ ਮਾਡਲ ਤੇ ਇੱਕ ਛੋਟਾ ਜਿਹਾ 3-ਨੋਡ ਲੋਕਲ ਕਲੱਸਟਰ।'
+summary: 'ਮੂਲ ਮਾਨਸਿਕ ਮਾਡਲ ਤੇ ਇੱਕ ਛੋਟਾ ਜਿਹਾ 3-ਨੋਡ ਸਥਾਨਕ ਕਲੱਸਟਰ।'
 tags:
   - kubernetes
   - cilium
   - orchestration
 ---
 
-kubernetes ਸਿੱਖਣਾ ਪਹਿਲੀ ਵਾਰ vim ਸਿੱਖਣ ਵਰਗਾ ਹੀ ਲੱਗਦਾ ਹੈ। ਇੱਥੇ ਬਿਨਾਂ 500 ਲਾਈਨਾਂ ਦੇ ਲੰਬੇ ਚੱਕਰ ਵਿੱਚ ਪਏ ਮੂਲ ਆਈਡੀਆ ਦਿੱਤਾ ਹੈ, ਨਾਲੇ ਇੱਕ ਛੋਟਾ 3-ਨੋਡ ਕਲੱਸਟਰ ਜਿਸਨੂੰ ਤੁਸੀਂ ਆਪਣੇ ਸਿਸਟਮ ’ਤੇ ਖੁਦ ਛੇੜ-ਛਾੜ ਕੇ ਵੇਖ ਸਕਦੇ ਹੋ।
+ਕੁਬਰਨੇਟਿਜ਼ ਸਿੱਖਣਾ ਪਹਿਲੀ ਵਾਰ ਵਿਮ ਸਿੱਖਣ ਵਰਗਾ ਹੀ ਲੱਗਦਾ ਹੈ। ਇੱਥੇ ਬਿਨਾਂ 500 ਲਾਈਨਾਂ ਦੇ ਲੰਬੇ ਚੱਕਰ ਵਿੱਚ ਪਏ ਮੂਲ ਵਿਚਾਰ ਦਿੱਤਾ ਹੈ, ਨਾਲੇ ਇੱਕ ਛੋਟਾ 3-ਨੋਡ ਕਲੱਸਟਰ ਜਿਸਨੂੰ ਤੁਸੀਂ ਆਪਣੀ ਪ੍ਰਣਾਲੀ ’ਤੇ ਖੁਦ ਛੇੜ-ਛਾੜ ਕੇ ਵੇਖ ਸਕਦੇ ਹੋ।
 
 ### ਮੂਲ ਸਮਝ।
 
-- **ਹਰ ਚੀਜ਼ ਇੱਕ api object ਹੈ।** ਤੁਸੀਂ ਆਪਣੀ ਲੋੜੀਂਦੀ ਹਾਲਤ (desired state) `yaml` ਵਿੱਚ ਲਿਖਦੇ ਹੋ, ਤੇ **controllers** ਅਸਲੀਅਤ ਨੂੰ ਵੇਖਦੇ ਰਹਿੰਦੇ ਹਨ ਤੇ ਤਦ ਤੱਕ ਮੇਲਦੇ ਰਹਿੰਦੇ ਹਨ ਜਦੋਂ ਤੱਕ ਉਹ ਉਸੇ ਤਰ੍ਹਾਂ ਨਾ ਹੋ ਜਾਵੇ।
-- **control-plane ਬਨਾਮ workers.** control-plane (master) ਕੰਮ ਨੂੰ ਇੱਕ "job book" ਵਿੱਚ ਪਾ ਦਿੰਦਾ ਹੈ; worker nodes ਉਸਨੂੰ ਵੇਖਦੇ ਹਨ ਤੇ ਅਸਲੀ workloads ਚਲਾਉਂਦੇ ਹਨ।
-- **pods** ਸਭ ਤੋਂ ਛੋਟੀ ਇਕਾਈ ਹੁੰਦੇ ਹਨ — ਆਮ ਤੌਰ ’ਤੇ ਇੱਕ container, ਕਦੇ-ਕਦੇ ਨਾਲ ਵਾਧੂ **sidecars** ਵੀ।
-- **cni plugin.** kubernetes ਆਪਣੇ ਆਪ pod networking ਲੈ ਕੇ ਨਹੀਂ ਆਉਂਦਾ। ਅਸੀਂ [cilium](https://cilium.io/) ਵਰਤਾਂਗੇ ਤੇ `kube-proxy` ਨੂੰ ਛੱਡ ਦਿਆਂਗੇ।
+- **ਹਰ ਚੀਜ਼ ਇੱਕ ਏਪੀਆਈ ਆਬਜੈਕਟ ਹੈ।** ਤੁਸੀਂ ਆਪਣੀ ਲੋੜੀਂਦੀ ਹਾਲਤ `yaml` ਵਿੱਚ ਲਿਖਦੇ ਹੋ, ਤੇ **ਕੰਟਰੋਲਰ** ਅਸਲੀਅਤ ਨੂੰ ਵੇਖਦੇ ਰਹਿੰਦੇ ਹਨ ਤੇ ਤਦ ਤੱਕ ਮੇਲਦੇ ਰਹਿੰਦੇ ਹਨ ਜਦੋਂ ਤੱਕ ਉਹ ਉਸੇ ਤਰ੍ਹਾਂ ਨਾ ਹੋ ਜਾਵੇ।
+- **ਕੰਟਰੋਲ-ਪਲੇਨ ਬਨਾਮ ਵਰਕਰ।** ਕੰਟਰੋਲ-ਪਲੇਨ (ਮਾਸਟਰ) ਕੰਮ ਨੂੰ ਇੱਕ "ਕਾਰਜ ਪੁਸਤਕ" ਵਿੱਚ ਪਾ ਦਿੰਦਾ ਹੈ; ਵਰਕਰ ਨੋਡ ਉਸਨੂੰ ਵੇਖਦੇ ਹਨ ਤੇ ਅਸਲੀ ਵਰਕਲੋਡ ਚਲਾਉਂਦੇ ਹਨ।
+- **ਪੌਡ** ਸਭ ਤੋਂ ਛੋਟੀ ਇਕਾਈ ਹੁੰਦੇ ਹਨ — ਆਮ ਤੌਰ ’ਤੇ ਇੱਕ ਕੰਟੇਨਰ, ਕਦੇ-ਕਦੇ ਨਾਲ ਵਾਧੂ **ਸਾਈਡਕਾਰ** ਵੀ।
+- **ਸੀਐਨਆਈ ਪਲੱਗਇਨ।** ਕੁਬਰਨੇਟਿਜ਼ ਆਪਣੇ ਆਪ ਪੌਡ ਨੈੱਟਵਰਕਿੰਗ ਲੈ ਕੇ ਨਹੀਂ ਆਉਂਦਾ। ਅਸੀਂ [ਸਿਲੀਅਮ](https://cilium.io/) ਵਰਤਾਂਗੇ ਤੇ `kube-proxy` ਨੂੰ ਛੱਡ ਦਿਆਂਗੇ।
 
 ### 3-ਨੋਡ ਲੈਬ ਖੜ੍ਹੀ ਕਰਨੀ।
 
-[qemu/kvm](https://www.qemu.org/download/#linux) + [virt-manager](https://virt-manager.org/) (ਜਾਂ ਜੋ ਵੀ hypervisor ਤੁਹਾਨੂੰ ਪਸੰਦ ਹੋਵੇ) ਰਾਹੀਂ 3 debian vms (2+ cpu, 2gb+ ram, 15gb+ disk) ਬਣਾ ਲਓ। ਹਰੇਕ ਨੂੰ ਇੱਕ ਵੱਖਰਾ hostname ਦਿਓ (ਜਿਵੇਂ `sudo hostnamectl hostname ip-10-0-158-51`)।
+[ਕਿਊਈਐਮਯੂ/ਕੇਵੀਐਮ](https://www.qemu.org/download/#linux) + [ਵਰਟ-ਮੈਨੇਜਰ](https://virt-manager.org/) (ਜਾਂ ਜੋ ਵੀ ਹਾਈਪਰਵਾਈਜ਼ਰ ਤੁਹਾਨੂੰ ਪਸੰਦ ਹੋਵੇ) ਰਾਹੀਂ 3 ਡੈਬੀਅਨ ਵੀਐਮ (2+ ਸੀਪੀਯੂ, 2 ਜੀਬੀ+ ਰੈਮ, 15 ਜੀਬੀ+ ਡਿਸਕ) ਬਣਾ ਲਓ। ਹਰੇਕ ਨੂੰ ਇੱਕ ਵੱਖਰਾ ਹੋਸਟਨੇਮ ਦਿਓ (ਜਿਵੇਂ `sudo hostnamectl hostname ip-10-0-158-51`)।
 
-#### 1. ਬੇਸ ਨੋਡ ਦੀ ਤਿਆਰੀ (ਤਿੰਨਾਂ vms ’ਤੇ)।
+#### 1. ਬੇਸ ਨੋਡ ਦੀ ਤਿਆਰੀ (ਤਿੰਨਾਂ ਵੀਐਮ ’ਤੇ)।
 
-swap ਬੰਦ ਕਰੋ (`swapoff -a` ਤੇ `/etc/fstab` ਵਿੱਚ swap ਨੂੰ comment ਕਰ ਦਿਓ), kernel modules ਲੋਡ ਕਰੋ, `containerd` ਸੈੱਟਅੱਪ ਕਰੋ, ਤੇ `kubeadm`/`kubelet`/`kubectl` + `helm` ਇੰਸਟਾਲ ਕਰੋ:
+ਸਵੈਪ ਬੰਦ ਕਰੋ (`swapoff -a` ਤੇ `/etc/fstab` ਵਿੱਚ ਸਵੈਪ ਨੂੰ ਟਿੱਪਣੀ ਕਰ ਦਿਓ), ਕਰਨਲ ਮਾਡਿਊਲ ਲੋਡ ਕਰੋ, `containerd` ਸੈੱਟਅੱਪ ਕਰੋ, ਤੇ `kubeadm`/`kubelet`/`kubectl` + `helm` ਇੰਸਟਾਲ ਕਰੋ:
 
 ```sh
 # kernel modules + sysctl
@@ -55,11 +55,11 @@ sudo apt-get update && sudo apt-get install -y kubelet kubeadm kubectl
 curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
 ```
 
-_(2 workers ਕਲੋਨ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਇਸ ਬੇਸ vm ਦਾ snapshot ਲੈ ਲਿਓ — ਜਦੋਂ ਬਾਅਦ ਵਿੱਚ ਤੁਸੀਂ ਜ਼ਰੂਰ ਕੁਝ ਨਾ ਕੁਝ ਤੋੜੋਗੇ, ਉਦੋਂ ਤੁਹਾਡੇ ਕਈ ਘੰਟੇ ਬਚ ਜਾਣਗੇ।)_
+_(2 ਵਰਕਰਾਂ ਨੂੰ ਕਲੋਨ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਇਸ ਬੇਸ ਵੀਐਮ ਦਾ ਸਨੈਪਸ਼ਾਟ ਲੈ ਲਿਓ — ਜਦੋਂ ਬਾਅਦ ਵਿੱਚ ਤੁਸੀਂ ਜ਼ਰੂਰ ਕੁਝ ਨਾ ਕੁਝ ਤੋੜੋਗੇ, ਉਦੋਂ ਤੁਹਾਡੇ ਕਈ ਘੰਟੇ ਬਚ ਜਾਣਗੇ।)_
 
-#### 2. control-plane ਸ਼ੁਰੂ ਕਰੋ + cilium + workers ਜੋੜੋ।
+#### 2. ਕੰਟਰੋਲ-ਪਲੇਨ ਸ਼ੁਰੂ ਕਰੋ + ਸਿਲੀਅਮ + ਵਰਕਰ ਜੋੜੋ।
 
-control-plane node ’ਤੇ:
+ਕੰਟਰੋਲ-ਪਲੇਨ ਨੋਡ ’ਤੇ:
 
 ```sh
 cat <<EOF > cluster-init.yaml
@@ -82,7 +82,7 @@ sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
 sudo chown $(id -u):$(id -g) $HOME/.kube/config
 ```
 
-cilium ਇੰਸਟਾਲ ਕਰੋ (`<CONTROL_PLANE_IP>` ਦੀ ਥਾਂ ਉਹ ip ਪਾਓ ਜੋ `kubeadm join` ਵਿੱਚ ਛਪਿਆ ਸੀ):
+ਸਿਲੀਅਮ ਇੰਸਟਾਲ ਕਰੋ (`<CONTROL_PLANE_IP>` ਦੀ ਥਾਂ ਉਹ ਆਈਪੀ ਪਾਓ ਜੋ `kubeadm join` ਵਿੱਚ ਛਪਿਆ ਸੀ):
 
 ```sh
 helm repo add cilium https://helm.cilium.io/
@@ -95,11 +95,11 @@ helm install cilium cilium/cilium --version 1.15.5 --namespace kube-system \
   --set k8sServicePort=6443
 ```
 
-ਪਹਿਲਾਂ ਛਪੀ `kubeadm join ...` ਕਮਾਂਡ ਨੂੰ ਬਾਕੀ 2 vms ’ਤੇ (root ਵਜੋਂ) ਚਲਾਓ, ਫਿਰ `kubectl get nodes` ਤੇ `kubectl get pods -A` ਨਾਲ ਚੈੱਕ ਕਰ ਲਓ।
+ਪਹਿਲਾਂ ਛਪੀ `kubeadm join ...` ਕਮਾਂਡ ਨੂੰ ਬਾਕੀ 2 ਵੀਐਮ ’ਤੇ (ਰੂਟ ਵਜੋਂ) ਚਲਾਓ, ਫਿਰ `kubectl get nodes` ਤੇ `kubectl get pods -A` ਨਾਲ ਚੈੱਕ ਕਰ ਲਓ।
 
-### nginx deploy ਕਰਨਾ।
+### ਐਨਜਿਨਐਕਸ ਤੈਨਾਤ ਕਰਨਾ।
 
-ਇੱਕ [deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) ਕਿਸੇ stateless ਐਪ ਦੀਆਂ replicas ਨੂੰ ਚੱਲਦੀ ਰੱਖਦਾ ਹੈ; ਇੱਕ [service](https://kubernetes.io/docs/concepts/services-networking/service/) ਉਹਨਾਂ ਨੂੰ ਕਲੱਸਟਰ ਦੇ ਅੰਦਰ ਜਾਂ ਬਾਹਰ ਉਪਲਬਧ ਕਰਵਾਉਂਦੀ ਹੈ।
+ਇੱਕ [ਡਿਪਲੌਏਮੈਂਟ](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) ਕਿਸੇ ਸਟੇਟਲੈੱਸ ਐਪ ਦੇ ਪ੍ਰਤੀਰੂਪਾਂ ਨੂੰ ਚੱਲਦਾ ਰੱਖਦਾ ਹੈ; ਇੱਕ [ਸੇਵਾ](https://kubernetes.io/docs/concepts/services-networking/service/) ਉਹਨਾਂ ਨੂੰ ਕਲੱਸਟਰ ਦੇ ਅੰਦਰ ਜਾਂ ਬਾਹਰ ਉਪਲਬਧ ਕਰਵਾਉਂਦੀ ਹੈ।
 
 ```yaml
 apiVersion: v1
@@ -136,8 +136,8 @@ spec:
             - containerPort: 80
 ```
 
-`kubectl apply -f nginx-deploy.yaml` ਨਾਲ apply ਕਰੋ। `ClusterIP` ਨੂੰ `curl http://<cluster-ip>` ਨਾਲ ਟੈਸਟ ਕਰੋ, ਫਿਰ `type: ClusterIP` ਨੂੰ `type: NodePort` ’ਤੇ ਬਦਲੋ, ਦੁਬਾਰਾ apply ਕਰੋ, ਤੇ ਆਪਣੇ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ `http://<any-node-ip>:<nodeport>` ਖੋਲ੍ਹ ਕੇ ਵੇਖੋ।
+`kubectl apply -f nginx-deploy.yaml` ਨਾਲ ਲਾਗੂ ਕਰੋ। `ClusterIP` ਨੂੰ `curl http://<cluster-ip>` ਨਾਲ ਟੈਸਟ ਕਰੋ, ਫਿਰ `type: ClusterIP` ਨੂੰ `type: NodePort` ’ਤੇ ਬਦਲੋ, ਦੁਬਾਰਾ ਲਾਗੂ ਕਰੋ, ਤੇ ਆਪਣੇ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ `http://<any-node-ip>:<nodeport>` ਖੋਲ੍ਹ ਕੇ ਵੇਖੋ।
 
 ### ਸਮਾਪਤੀ।
 
-ਚੀਜ਼ਾਂ ਤੋੜਨ ਤੇ ਅਸਲ ਵਿੱਚ kubernetes ਸਿੱਖਣ ਲਈ ਇੰਨਾ ਕਾਫ਼ੀ ਹੈ। ਕੋਈ ਸਵਾਲ ਹੋਵੇ? ਹੇਠਾਂ ਕਮੈਂਟ ਕਰੋ ਜਾਂ [ਮੈਨੂੰ ਟਵੀਟ ਕਰੋ](https://x.com/intent/post?text=Hey+%40is_it_ayush%2C+I+had+a+question)। ਸਵੇਰ ਦੇ 4 ਵੱਜ ਰਹੇ ਹਨ ਤੇ ਮੈਂ ਬੇਹੱਦ ਥੱਕਿਆ ਪਿਆ ਹਾਂ — ਮਿਲਦੇ ਹਾਂ ਅਗਲੀ ਪੋਸਟ ਵਿੱਚ।
+ਚੀਜ਼ਾਂ ਤੋੜਨ ਤੇ ਅਸਲ ਵਿੱਚ ਕੁਬਰਨੇਟਿਜ਼ ਸਿੱਖਣ ਲਈ ਇੰਨਾ ਕਾਫ਼ੀ ਹੈ। ਕੋਈ ਸਵਾਲ ਹੋਵੇ? ਹੇਠਾਂ ਟਿੱਪਣੀ ਕਰੋ ਜਾਂ [ਮੈਨੂੰ ਟਵੀਟ ਕਰੋ](https://x.com/intent/post?text=Hey+%40is_it_ayush%2C+I+had+a+question)। ਸਵੇਰ ਦੇ 4 ਵੱਜ ਰਹੇ ਹਨ ਤੇ ਮੈਂ ਬੇਹੱਦ ਥੱਕਿਆ ਪਿਆ ਹਾਂ — ਮਿਲਦੇ ਹਾਂ ਅਗਲੀ ਪੋਸਟ ਵਿੱਚ।

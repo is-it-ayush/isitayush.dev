@@ -1,29 +1,29 @@
 ---
-title: 'kubernetes નો એક સાદો પરિચય.'
+title: 'કુબરનેટિઝનો એક સાદો પરિચય.'
 publishedAt: 2024-06-02
-summary: 'મૂળભૂત mental model અને લોકલ 3-node મિનિમલ ક્લસ્ટર.'
+summary: 'મૂળભૂત માનસિક પ્રતિરૂપ અને સ્થાનિક 3-નોડ લઘુતમ ક્લસ્ટર.'
 tags:
   - kubernetes
   - cilium
   - orchestration
 ---
 
-પહેલી વાર kubernetes શીખવું એ પહેલી વાર vim શીખવા જેવું જ લાગે છે. 500 લાઇનના લાંબા ભાષણ વગર અહીં એનો મૂળ વિચાર છે, અને સાથે એક મિનિમલ 3-node ક્લસ્ટર જેને તમે તમારા લોકલ મશીન પર અજમાવી શકો.
+પહેલી વાર કુબરનેટિઝ શીખવું એ પહેલી વાર વિમ શીખવા જેવું જ લાગે છે. 500 લાઇનના લાંબા ભાષણ વગર અહીં એનો મૂળ વિચાર છે, અને સાથે એક લઘુતમ 3-નોડ ક્લસ્ટર જેને તમે તમારા સ્થાનિક યંત્ર પર અજમાવી શકો.
 
-### mental model.
+### માનસિક પ્રતિરૂપ.
 
-- **બધું એક api object છે.** તમે તમને જે જોઈએ છે (desired state) એ `yaml` માં લખો છો, અને **controllers** એની પર નજર રાખીને જ્યાં સુધી વાસ્તવિકતા એની સાથે મેળ ન ખાય ત્યાં સુધી એને સરખું કરે રાખે છે.
-- **control-plane vs workers.** control-plane (master) કામને એક "job book" માં શેડ્યૂલ કરે છે; worker nodes એમાં જુએ છે અને અસલી workload ચલાવે છે.
-- **pods** સૌથી નાનું યુનિટ છે — સામાન્ય રીતે એક container, ક્યારેક એની સાથે વધારાના **sidecars**.
-- **cni plugin.** kubernetes ડિફોલ્ટમાં pod networking સાથે નથી આવતું. આપણે [cilium](https://cilium.io/) વાપરીશું અને `kube-proxy` ને છોડી દઈશું.
+- **બધું એક એપીઆઈ વસ્તુ છે.** તમે તમને જે જોઈએ છે (ઇચ્છિત અવસ્થા) એ `yaml` માં લખો છો, અને **નિયંત્રકો** એની પર નજર રાખીને જ્યાં સુધી વાસ્તવિકતા એની સાથે મેળ ન ખાય ત્યાં સુધી એને સરખું કરે રાખે છે.
+- **નિયંત્રણ-તલ વિરુદ્ધ કાર્યકરો.** નિયંત્રણ-તલ (મુખ્ય) કામને એક "કાર્ય પુસ્તિકા" માં નિર્ધારિત કરે છે; કાર્યકર નોડ્સ એમાં જુએ છે અને અસલી કાર્યભાર ચલાવે છે.
+- **પોડ્સ** સૌથી નાનો એકમ છે — સામાન્ય રીતે એક કન્ટેનર, ક્યારેક એની સાથે વધારાના **સાઇડકાર**.
+- **સીએનઆઈ પ્લગઇન.** કુબરનેટિઝ મૂળભૂત રીતે પોડ જાળ જોડાણ સાથે નથી આવતું. આપણે [સિલિયમ](https://cilium.io/) વાપરીશું અને `kube-proxy` ને છોડી દઈશું.
 
-### 3-node લેબ ઊભું કરવું.
+### 3-નોડ પ્રયોગશાળા ઊભી કરવી.
 
-[qemu/kvm](https://www.qemu.org/download/#linux) + [virt-manager](https://virt-manager.org/) (અથવા તમને ગમે એ hypervisor) થી 3 debian vm ઊભા કરો (2+ cpu, 2gb+ ram, 15gb+ disk). દરેકને અલગ hostname આપો (દા.ત. `sudo hostnamectl hostname ip-10-0-158-51`).
+[ક્યુઈએમયુ/કેવીએમ](https://www.qemu.org/download/#linux) + [વર્ટ-મેનેજર](https://virt-manager.org/) (અથવા તમને ગમે એ હાઇપરવાઇઝર) થી 3 ડેબિયન આભાસી યંત્રો ઊભા કરો (2+ સીપીયુ, 2જીબી+ રેમ, 15જીબી+ ડિસ્ક). દરેકને અલગ યજમાનનામ આપો (દા.ત. `sudo hostnamectl hostname ip-10-0-158-51`).
 
-#### 1. base node તૈયારી (ત્રણેય vm પર).
+#### 1. મૂળ નોડ તૈયારી (ત્રણેય આભાસી યંત્રો પર).
 
-swap બંધ કરો (`swapoff -a` અને `/etc/fstab` માં swap કમેન્ટ કરો), kernel modules લોડ કરો, `containerd` કન્ફિગર કરો, અને `kubeadm`/`kubelet`/`kubectl` + `helm` ઇન્સ્ટોલ કરો:
+સ્વેપ બંધ કરો (`swapoff -a` અને `/etc/fstab` માં સ્વેપ ટિપ્પણી કરી બંધ કરો), કર્નલ મોડ્યુલ્સ લોડ કરો, `containerd` રૂપરેખાંકિત કરો, અને `kubeadm`/`kubelet`/`kubectl` + `helm` સ્થાપિત કરો:
 
 ```sh
 # kernel modules + sysctl
@@ -55,11 +55,11 @@ sudo apt-get update && sudo apt-get install -y kubelet kubeadm kubectl
 curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
 ```
 
-_(2 worker clone કરતા પહેલા આ base vm નો snapshot લઈ લેજો — જ્યારે તમે કંઈક તોડી નાખશો ત્યારે કલાકો બચી જશે.)_
+_(2 કાર્યકર નકલ કરતા પહેલા આ મૂળ આભાસી યંત્રનો સ્નેપશોટ લઈ લેજો — જ્યારે તમે કંઈક તોડી નાખશો ત્યારે કલાકો બચી જશે.)_
 
-#### 2. control-plane init + cilium + workers જોડવા.
+#### 2. નિયંત્રણ-તલ પ્રારંભ + સિલિયમ + કાર્યકરો જોડવા.
 
-control-plane node પર:
+નિયંત્રણ-તલ નોડ પર:
 
 ```sh
 cat <<EOF > cluster-init.yaml
@@ -82,7 +82,7 @@ sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
 sudo chown $(id -u):$(id -g) $HOME/.kube/config
 ```
 
-cilium ઇન્સ્ટોલ કરો (`<CONTROL_PLANE_IP>` ને `kubeadm join` માં પ્રિન્ટ થયેલા ip થી બદલો):
+સિલિયમ સ્થાપિત કરો (`<CONTROL_PLANE_IP>` ને `kubeadm join` માં મુદ્રિત થયેલા આઈપી થી બદલો):
 
 ```sh
 helm repo add cilium https://helm.cilium.io/
@@ -95,11 +95,11 @@ helm install cilium cilium/cilium --version 1.15.5 --namespace kube-system \
   --set k8sServicePort=6443
 ```
 
-પહેલા પ્રિન્ટ થયેલો `kubeadm join ...` કમાન્ડ બાકીના 2 vm પર (root તરીકે) ચલાવો, અને પછી `kubectl get nodes` અને `kubectl get pods -A` થી ચકાસી લો.
+પહેલા મુદ્રિત થયેલો `kubeadm join ...` આદેશ બાકીના 2 આભાસી યંત્રો પર (રૂટ તરીકે) ચલાવો, અને પછી `kubectl get nodes` અને `kubectl get pods -A` થી ચકાસી લો.
 
-### nginx ડિપ્લોય કરવું.
+### એન્જિનએક્સ પ્રસ્થાપિત કરવું.
 
-[deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) stateless એપની replicas ચાલુ રાખે છે; [service](https://kubernetes.io/docs/concepts/services-networking/service/) એમને ક્લસ્ટરની અંદર કે બહાર એક્સપોઝ કરે છે.
+[પ્રસ્થાપન](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) અવસ્થાહીન એપની પ્રતિકૃતિઓ ચાલુ રાખે છે; [સેવા](https://kubernetes.io/docs/concepts/services-networking/service/) એમને ક્લસ્ટરની અંદર કે બહાર ખુલ્લી કરે છે.
 
 ```yaml
 apiVersion: v1
@@ -136,8 +136,8 @@ spec:
             - containerPort: 80
 ```
 
-`kubectl apply -f nginx-deploy.yaml` થી apply કરો. `ClusterIP` ને `curl http://<cluster-ip>` થી ટેસ્ટ કરો, પછી `type: ClusterIP` બદલીને `type: NodePort` કરો, ફરી apply કરો, અને તમારા બ્રાઉઝરમાં `http://<any-node-ip>:<nodeport>` ખોલો.
+`kubectl apply -f nginx-deploy.yaml` થી લાગુ કરો. `ClusterIP` ને `curl http://<cluster-ip>` થી ચકાસો, પછી `type: ClusterIP` બદલીને `type: NodePort` કરો, ફરી લાગુ કરો, અને તમારા બ્રાઉઝરમાં `http://<any-node-ip>:<nodeport>` ખોલો.
 
 ### સમાપન.
 
-વસ્તુઓ તોડીને સાચે kubernetes શીખવા માટે આટલું પૂરતું છે. કોઈ સવાલ હોય? નીચે કમેન્ટ કરો અથવા [મને ટ્વીટ કરો](https://x.com/intent/post?text=Hey+%40is_it_ayush%2C+I+had+a+question). સવારના 4 વાગ્યા છે અને હું હદથી વધારે થાકી ગયો છું — મળીએ આગળની પોસ્ટમાં.
+વસ્તુઓ તોડીને સાચે કુબરનેટિઝ શીખવા માટે આટલું પૂરતું છે. કોઈ સવાલ હોય? નીચે ટિપ્પણી કરો અથવા [મને ટ્વીટ કરો](https://x.com/intent/post?text=Hey+%40is_it_ayush%2C+I+had+a+question). સવારના 4 વાગ્યા છે અને હું હદથી વધારે થાકી ગયો છું — મળીએ આગળના લેખમાં.

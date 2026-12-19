@@ -1,7 +1,7 @@
 ---
-title: 'gpg ਅਤੇ ssh ਬਾਰੇ ਡੂੰਘੀ ਜਾਣਕਾਰੀ।'
+title: 'ਜੀਪੀਜੀ ਅਤੇ ਐਸਐਸਐਚ ਬਾਰੇ ਡੂੰਘੀ ਜਾਣਕਾਰੀ।'
 publishedAt: 2023-03-26
-summary: 'gpg ਤੇ ssh ਵਿੱਚ ਫਰਕ, ਤੇ ਉਹ ਕਮਾਂਡਾਂ ਜੋ ਤੁਸੀਂ ਸੱਚੀਂ ਵਰਤੋਗੇ।'
+summary: 'ਜੀਪੀਜੀ ਤੇ ਐਸਐਸਐਚ ਵਿੱਚ ਫ਼ਰਕ, ਤੇ ਉਹ ਕਮਾਂਡਾਂ ਜੋ ਤੁਸੀਂ ਸੱਚੀਂ ਵਰਤੋਗੇ।'
 tags:
   - security
   - gpg
@@ -9,15 +9,15 @@ tags:
   - shell
 ---
 
-> tldr;
-> ssh = ਕਿਸੇ ਰਿਮੋਟ ਮਸ਼ੀਨ ਨਾਲ ਜੁੜੋ ਤੇ shell ਲਓ।
-> gpg = ਡੇਟਾ ਨੂੰ encrypt ਤੇ sign ਕਰੋ।
+> ਸੰਖੇਪ ਵਿੱਚ;
+> ਐਸਐਸਐਚ = ਕਿਸੇ ਰਿਮੋਟ ਮਸ਼ੀਨ ਨਾਲ ਜੁੜੋ ਤੇ ਸ਼ੈੱਲ ਲਓ।
+> ਜੀਪੀਜੀ = ਡੇਟਾ ਨੂੰ ਕੂਟਬੱਧ ਤੇ ਦਸਤਖ਼ਤ ਕਰੋ।
 
-ssh 1995 ਵਿੱਚ (tatu ylönen ਵੱਲੋਂ) University of Helsinki ਵਿੱਚ ਹੋਏ ਇੱਕ network sniffing ਹਮਲੇ ਤੋਂ ਬਾਅਦ ਸ਼ੁਰੂ ਹੋਇਆ। pgp 1991 ਵਿੱਚ (phil zimmermann ਵੱਲੋਂ) ਸ਼ੁਰੂ ਹੋਇਆ, openpgp ਵਜੋਂ standardize ਹੋਇਆ, ਤੇ gnu ਦੀ ਮੁਫ਼ਤ implementation — **gpg** — 1999 ਵਿੱਚ ਆਈ। ਦੋਵੇਂ ਵੱਖਰੇ ਟੂਲ ਹਨ, ਕੰਮ ਵੀ ਵੱਖਰੇ ਹਨ।
+ਐਸਐਸਐਚ 1995 ਵਿੱਚ (ਤਾਤੂ ਯਲੋਨੇਨ ਵੱਲੋਂ) ਹੇਲਸਿੰਕੀ ਯੂਨੀਵਰਸਿਟੀ ਵਿੱਚ ਹੋਏ ਇੱਕ ਨੈੱਟਵਰਕ ਸੂਹ ਹਮਲੇ ਤੋਂ ਬਾਅਦ ਸ਼ੁਰੂ ਹੋਇਆ। ਪੀਜੀਪੀ 1991 ਵਿੱਚ (ਫ਼ਿਲ ਜ਼ਿਮਰਮੈਨ ਵੱਲੋਂ) ਸ਼ੁਰੂ ਹੋਇਆ, ਓਪਨਪੀਜੀਪੀ ਵਜੋਂ ਮਿਆਰੀ ਬਣਿਆ, ਤੇ ਜੀਐਨਯੂ ਦਾ ਮੁਫ਼ਤ ਲਾਗੂਕਰਨ — **ਜੀਪੀਜੀ** — 1999 ਵਿੱਚ ਆਇਆ। ਦੋਵੇਂ ਵੱਖਰੇ ਟੂਲ ਹਨ, ਕੰਮ ਵੀ ਵੱਖਰੇ ਹਨ।
 
-### ssh.
+### ਐਸਐਸਐਚ.
 
-ssh ਇੱਕ ਪ੍ਰੋਟੋਕੋਲ ਹੈ (openssh ਇਸਦੀ ਆਮ implementation ਹੈ) ਜੋ terminal ਰਾਹੀਂ ਰਿਮੋਟ ਮਸ਼ੀਨਾਂ ਨੂੰ ਮੈਨੇਜ ਕਰਨ ਲਈ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ।
+ਐਸਐਸਐਚ ਇੱਕ ਪ੍ਰੋਟੋਕੋਲ ਹੈ (ਓਪਨਐਸਐਸਐਚ ਇਸਦਾ ਆਮ ਲਾਗੂਕਰਨ ਹੈ) ਜੋ ਟਰਮੀਨਲ ਰਾਹੀਂ ਰਿਮੋਟ ਮਸ਼ੀਨਾਂ ਦਾ ਪ੍ਰਬੰਧਨ ਕਰਨ ਲਈ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ।
 
 ```sh
 # client: keypair ਬਣਾਓ
@@ -30,15 +30,15 @@ ssh-keygen -b 4096
 ssh user@server
 ```
 
-windows ਦਾ ਇੱਕ ਚੱਕਰ ਜਿਸਨੇ ਮੇਰੇ 3 ਦਿਨ ਖਾ ਲਏ: admin powershell ਵਿੱਚ ਆਪਣਾ ਸਹੀ domain/username ਚੈੱਕ ਕਰੋ ਤੇ backslash ਨੂੰ escape ਕਰੋ (`ssh DOMAIN\\USERNAME@server`):
+ਵਿੰਡੋਜ਼ ਦਾ ਇੱਕ ਚੱਕਰ ਜਿਸਨੇ ਮੇਰੇ 3 ਦਿਨ ਖਾ ਲਏ: ਐਡਮਿਨ ਪਾਵਰਸ਼ੈੱਲ ਵਿੱਚ ਆਪਣਾ ਸਹੀ ਡੋਮੇਨ/ਯੂਜ਼ਰਨੇਮ ਚੈੱਕ ਕਰੋ ਤੇ ਬੈਕਸਲੈਸ਼ ਨੂੰ ਐਸਕੇਪ ਕਰੋ (`ssh DOMAIN\\USERNAME@server`):
 
 ```powershell
 [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
 ```
 
-### gpg.
+### ਜੀਪੀਜੀ.
 
-gpg asymmetric keypairs ਵਰਤਦਾ ਹੈ: ਆਪਣੀ **public key** ਸਾਂਝੀ ਕਰੋ ਤਾਂ ਜੋ ਲੋਕਾਂ ਨੂੰ ਪਤਾ ਲੱਗੇ ਕਿ ਇਹ ਤੁਸੀਂ ਹੋ, ਤੇ ਆਪਣੀ **private key** ਦੀ ਜਾਨ ਵਾਂਗ ਰਾਖੀ ਕਰੋ।
+ਜੀਪੀਜੀ ਅਸਮਮਿਤ ਕੁੰਜੀ-ਜੋੜੇ ਵਰਤਦਾ ਹੈ: ਆਪਣੀ **ਜਨਤਕ ਕੁੰਜੀ** ਸਾਂਝੀ ਕਰੋ ਤਾਂ ਜੋ ਲੋਕਾਂ ਨੂੰ ਪਤਾ ਲੱਗੇ ਕਿ ਇਹ ਤੁਸੀਂ ਹੋ, ਤੇ ਆਪਣੀ **ਨਿੱਜੀ ਕੁੰਜੀ** ਦੀ ਜਾਨ ਵਾਂਗ ਰਾਖੀ ਕਰੋ।
 
 ```sh
 # install: `sudo apt install gnupg` (debian) ਜਾਂ gpg4win (windows)
@@ -55,7 +55,7 @@ gpg --keyserver hkps://keys.openpgp.org --search-keys <email>
 gpg --keyserver hkps://keys.openpgp.org --recv-keys <other-key-id>
 ```
 
-#### encrypt ਤੇ decrypt.
+#### ਕੂਟਲੇਖਣ ਤੇ ਵਿਕੂਟਣ.
 
 ```sh
 gpg --encrypt -r <key-id-or-email> secret.txt   # secret.txt.gpg ਬਣਾਉਂਦਾ ਹੈ
@@ -66,31 +66,31 @@ echo "secret" | gpg --encrypt -r <key-id-or-email>
 echo "<encrypted>" | gpg --decrypt
 ```
 
-#### sign ਤੇ verify.
+#### ਦਸਤਖ਼ਤ ਤੇ ਤਸਦੀਕ.
 
 ```sh
 gpg --sign hello.txt
 gpg --verify hello.txt.gpg
 ```
 
-#### ਕੰਮ ਦੇ flags.
+#### ਕੰਮ ਦੇ ਫ਼ਲੈਗ.
 
-| flag            | ਇਹ ਕੀ ਕਰਦਾ ਹੈ                                |
-| --------------- | -------------------------------------------- |
-| `--armor`       | binary ਦੀ ਥਾਂ ascii ਵਿੱਚ output ਦਿੰਦਾ ਹੈ     |
-| `--output`      | ਨਤੀਜਾ ਕਿਸੇ ਖਾਸ ਫਾਈਲ ਵਿੱਚ ਲਿਖਦਾ ਹੈ            |
-| `--detach-sign` | signature ਨੂੰ ਇੱਕ ਵੱਖਰੀ ਫਾਈਲ ਵਿੱਚ ਲਿਖਦਾ ਹੈ   |
-| `--clearsign`   | inline signature ਨਾਲ ਟੈਕਸਟ ਪੜ੍ਹਨਯੋਗ ਰੱਖਦਾ ਹੈ |
+| ਫ਼ਲੈਗ           | ਇਹ ਕੀ ਕਰਦਾ ਹੈ                                  |
+| --------------- | ---------------------------------------------- |
+| `--armor`       | ਦੋ-ਆਧਾਰੀ ਦੀ ਥਾਂ ਐਸਕੀ ਵਿੱਚ ਆਊਟਪੁੱਟ ਦਿੰਦਾ ਹੈ     |
+| `--output`      | ਨਤੀਜਾ ਕਿਸੇ ਖਾਸ ਫਾਈਲ ਵਿੱਚ ਲਿਖਦਾ ਹੈ              |
+| `--detach-sign` | ਡਿਜੀਟਲ ਦਸਤਖ਼ਤ ਨੂੰ ਇੱਕ ਵੱਖਰੀ ਫਾਈਲ ਵਿੱਚ ਲਿਖਦਾ ਹੈ |
+| `--clearsign`   | ਇਨਲਾਈਨ ਦਸਤਖ਼ਤ ਨਾਲ ਟੈਕਸਟ ਪੜ੍ਹਨਯੋਗ ਰੱਖਦਾ ਹੈ      |
 
 ### ਬੋਨਸ।
 
-gpg ਟੈਸਟ ਕਰਦਿਆਂ ਮੈਂ ਕਿਸੇ ਤਰ੍ਹਾਂ zsh ਤੋੜ ਬੈਠਾ।
+ਜੀਪੀਜੀ ਟੈਸਟ ਕਰਦਿਆਂ ਮੈਂ ਕਿਸੇ ਤਰ੍ਹਾਂ ਜ਼ੈਡਐਸਐਚ ਤੋੜ ਬੈਠਾ।
 
 <Image
   src="/assets/ssh-vs-gpg/bugged_zsh.png"
-  alt="ਕੀ ਇਹ ਪੰਛੀ ਹੈ? ਕੀ ਇਹ ਜਹਾਜ਼ ਹੈ? ਨਹੀਂ, ਇਹ buffer overflow ਹੈ! (ਸ਼ਾਇਦ)।"
+  alt="ਕੀ ਇਹ ਪੰਛੀ ਹੈ? ਕੀ ਇਹ ਜਹਾਜ਼ ਹੈ? ਨਹੀਂ, ਇਹ ਬਫ਼ਰ ਓਵਰਫ਼ਲੋ ਹੈ! (ਸ਼ਾਇਦ)।"
   width={800}
   height={400}
 />
 
-ਹੋਰ ਜਾਣਕਾਰੀ ਲਈ [gnu privacy handbook](https://www.gnupg.org/gph/en/manual.html), ਇਹ [gpg cheatsheet](https://gock.net/blog/2020/gpg-cheat-sheet/), ਜਾਂ ਬਸ `man gpg` / `man ssh` ਵੇਖੋ। ਨਾਲ ਹੀ [gpg ਨਾਲ git commits sign ਕਰਨਾ](/blog/gpg-and-singing-commits) ਤੇ [ਕੁਝ ssh ਟ੍ਰਿਕਸ](/blog/ssh-can-do-what) ਵੀ ਵੇਖੋ। ਪੜ੍ਹਨ ਲਈ ਧੰਨਵਾਦ। bbye {'<'}3
+ਹੋਰ ਜਾਣਕਾਰੀ ਲਈ [ਜੀਐਨਯੂ ਗੁਪਤਤਾ ਹੱਥ-ਪੁਸਤਕ](https://www.gnupg.org/gph/en/manual.html), ਇਹ [ਜੀਪੀਜੀ ਚੀਟਸ਼ੀਟ](https://gock.net/blog/2020/gpg-cheat-sheet/), ਜਾਂ ਬਸ `man gpg` / `man ssh` ਵੇਖੋ। ਨਾਲ ਹੀ [ਜੀਪੀਜੀ ਨਾਲ ਗਿਟ ਕਮਿਟ ਦਸਤਖ਼ਤ ਕਰਨਾ](/blog/gpg-and-singing-commits) ਤੇ [ਕੁਝ ਐਸਐਸਐਚ ਜੁਗਤਾਂ](/blog/ssh-can-do-what) ਵੀ ਵੇਖੋ। ਪੜ੍ਹਨ ਲਈ ਧੰਨਵਾਦ। bbye {'<'}3

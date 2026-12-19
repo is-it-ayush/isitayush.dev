@@ -1,29 +1,29 @@
 ---
-title: 'kubernetes ची एक साधी-सोपी ओळख.'
+title: 'कुबरनेटिझची एक साधी-सोपी ओळख.'
 publishedAt: 2024-06-02
-summary: 'मुख्य संकल्पना (mental model) आणि एक साधा ३-नोड लोकल क्लस्टर.'
+summary: 'मुख्य मानसिक प्रारूप आणि एक साधा ३-नोड स्थानिक क्लस्टर.'
 tags:
   - kubernetes
   - cilium
   - orchestration
 ---
 
-पहिल्यांदा kubernetes शिकणं हे अगदी पहिल्यांदा vim शिकण्यासारखंच वाटतं. इथे ५०० ओळींचा फाफटपसारा न मांडता मुख्य आयडिया दिली आहे, आणि सोबत एक छोटा ३-नोड क्लस्टर जो तुम्ही लोकली चालवून खेळू शकता.
+पहिल्यांदा कुबरनेटिझ शिकणे हे अगदी पहिल्यांदा व्हिम शिकण्यासारखेच वाटते. इथे ५०० ओळींचा फाफटपसारा न मांडता मुख्य कल्पना दिली आहे, आणि सोबत एक छोटा ३-नोड क्लस्टर जो तुम्ही स्थानिक पातळीवर चालवून खेळू शकता.
 
-### मुख्य संकल्पना (mental model).
+### मुख्य मानसिक प्रारूप.
 
-- **सगळं काही एक api ऑब्जेक्ट आहे.** तुम्ही `yaml` मध्ये तुम्हाला हवी असलेली स्थिती (desired state) लिहिता, आणि **controllers** प्रत्यक्ष स्थिती त्यानुसार होत नाही तोपर्यंत ती तपासत आणि जुळवत राहतात.
-- **control-plane विरुद्ध workers.** control-plane (master) काम एका "जॉब बुक" मध्ये लिहून ठेवतं; worker nodes त्याकडे बघतात आणि प्रत्यक्ष काम चालवतात.
-- **pods** हे सगळ्यात लहान युनिट असतात — सहसा एक container, कधीकधी त्याच्यासोबत अतिरिक्त **sidecars**.
-- **cni plugin.** kubernetes मध्ये pod networking बाय-डिफॉल्ट येत नाही. आपण [cilium](https://cilium.io/) वापरणार आहोत आणि `kube-proxy` वगळणार आहोत.
+- **सगळे काही एक एपीआय ऑब्जेक्ट आहे.** तुम्ही यामलमध्ये तुम्हाला हवी असलेली स्थिती लिहिता, आणि **नियंत्रक** प्रत्यक्ष स्थिती त्यानुसार होत नाही तोपर्यंत ती तपासत आणि जुळवत राहतात.
+- **कंट्रोल-प्लेन विरुद्ध वर्कर नोड्स.** कंट्रोल-प्लेन (मुख्य नोड) काम एका "कार्यपुस्तिकेत" लिहून ठेवते; वर्कर नोड्स त्याकडे बघतात आणि प्रत्यक्ष काम चालवतात.
+- **पॉड्स** हे सगळ्यात लहान एकक असतात — सहसा एक कंटेनर, कधीकधी त्याच्यासोबत अतिरिक्त **साइडकार्स**.
+- **सीएनआय प्लगइन.** कुबरनेटिझमध्ये पॉड नेटवर्किंग आपोआप येत नाही. आपण [सिलियम](https://cilium.io/) वापरणार आहोत आणि `kube-proxy` वगळणार आहोत.
 
-### ३-नोड लॅब उभारणे.
+### ३-नोड प्रयोगशाळा उभारणे.
 
-[qemu/kvm](https://www.qemu.org/download/#linux) + [virt-manager](https://virt-manager.org/) (किंवा तुम्हाला जो hypervisor आवडतो तो) वापरून ३ debian vms (2+ cpu, 2gb+ ram, 15gb+ disk) तयार करा. प्रत्येकाला वेगळं hostname द्या (उदा. `sudo hostnamectl hostname ip-10-0-158-51`).
+[क्यूईएमयू/केव्हीएम](https://www.qemu.org/download/#linux) + [व्हर्ट-मॅनेजर](https://virt-manager.org/) (किंवा तुम्हाला जो हायपरवायझर आवडतो तो) वापरून ३ डेबियन व्हीएम (२+ सीपीयू, २ जीबी+ रॅम, १५ जीबी+ डिस्क) तयार करा. प्रत्येकाला वेगळे होस्टनेम द्या (उदा. `sudo hostnamectl hostname ip-10-0-158-51`).
 
-#### 1. बेसिक नोड तयारी (तिन्ही vms वर).
+#### १. मूलभूत नोड तयारी (तिन्ही व्हीएमवर).
 
-swap बंद करा (`swapoff -a` आणि `/etc/fstab` मध्ये swap ची ओळ comment करा), kernel modules लोड करा, `containerd` सेटअप करा, आणि `kubeadm`/`kubelet`/`kubectl` + `helm` इन्स्टॉल करा:
+स्वॅप बंद करा (`swapoff -a` आणि `/etc/fstab` मध्ये स्वॅपची ओळ टिप्पणी म्हणून बंद करा), कर्नल मॉड्यूल्स लोड करा, `containerd` सेटअप करा, आणि `kubeadm`/`kubelet`/`kubectl` + `helm` स्थापित करा:
 
 ```sh
 # kernel modules + sysctl
@@ -55,11 +55,11 @@ sudo apt-get update && sudo apt-get install -y kubelet kubeadm kubectl
 curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
 ```
 
-_(२ workers क्लोन करण्यापूर्वी या बेस vm चा snapshot काढून ठेवा — जेव्हा तुम्ही काहीतरी मोडून ठेवाल तेव्हा याने तुमचे बरेच तास वाचतील.)_
+_(२ वर्कर नोड्सच्या प्रती बनवण्यापूर्वी या मूळ व्हीएमचा स्नॅपशॉट काढून ठेवा — जेव्हा तुम्ही काहीतरी मोडून ठेवाल तेव्हा याने तुमचे बरेच तास वाचतील.)_
 
-#### 2. control-plane सुरू करणे + cilium + workers जोडणे.
+#### २. कंट्रोल-प्लेन सुरू करणे + सिलियम + वर्कर नोड्स जोडणे.
 
-control-plane नोडवर:
+कंट्रोल-प्लेन नोडवर:
 
 ```sh
 cat <<EOF > cluster-init.yaml
@@ -82,7 +82,7 @@ sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
 sudo chown $(id -u):$(id -g) $HOME/.kube/config
 ```
 
-cilium इन्स्टॉल करा (`<CONTROL_PLANE_IP>` च्या जागी `kubeadm join` मध्ये आलेला ip टाका):
+सिलियम स्थापित करा (`<CONTROL_PLANE_IP>` च्या जागी `kubeadm join` मध्ये आलेला आयपी टाका):
 
 ```sh
 helm repo add cilium https://helm.cilium.io/
@@ -95,11 +95,11 @@ helm install cilium cilium/cilium --version 1.15.5 --namespace kube-system \
   --set k8sServicePort=6443
 ```
 
-आधी आलेली `kubeadm join ...` कमांड उरलेल्या २ vms वर (root म्हणून) चालवा, आणि मग `kubectl get nodes` आणि `kubectl get pods -A` ने तपासा.
+आधी आलेली `kubeadm join ...` कमांड उरलेल्या २ व्हीएमवर (रूट म्हणून) चालवा, आणि मग `kubectl get nodes` आणि `kubectl get pods -A` ने तपासा.
 
-### nginx डिप्लॉय करणे.
+### एंजिनिक्स उपयोजित करणे.
 
-[deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) एखाद्या stateless अ‍ॅपचे replicas चालू ठेवतं; [service](https://kubernetes.io/docs/concepts/services-networking/service/) त्यांना क्लस्टरच्या आत किंवा बाहेर पोहोचायला खुलं करतं.
+[डिप्लॉयमेंट](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) एखाद्या स्टेटलेस अ‍ॅपचे रेप्लिका चालू ठेवते; [सर्व्हिस](https://kubernetes.io/docs/concepts/services-networking/service/) त्यांना क्लस्टरच्या आत किंवा बाहेर पोहोचायला खुले करते.
 
 ```yaml
 apiVersion: v1
@@ -136,8 +136,8 @@ spec:
             - containerPort: 80
 ```
 
-`kubectl apply -f nginx-deploy.yaml` ने अप्लाय करा. `curl http://<cluster-ip>` वापरून `ClusterIP` टेस्ट करा, मग `type: ClusterIP` बदलून `type: NodePort` करा, पुन्हा अप्लाय करा, आणि तुमच्या ब्राउझरमध्ये `http://<any-node-ip>:<nodeport>` उघडून बघा.
+`kubectl apply -f nginx-deploy.yaml` ने लागू करा. `curl http://<cluster-ip>` वापरून `ClusterIP` तपासा, मग `type: ClusterIP` बदलून `type: NodePort` करा, पुन्हा लागू करा, आणि तुमच्या ब्राउझरमध्ये `http://<any-node-ip>:<nodeport>` उघडून बघा.
 
 ### शेवट.
 
-गोष्टी तोडून-मोडून प्रत्यक्ष kubernetes शिकायला इतकं पुरेसं आहे. काही प्रश्न असतील तर खाली कमेंट करा किंवा [मला ट्विट करा](https://x.com/intent/post?text=Hey+%40is_it_ayush%2C+I+had+a+question). रात्रीचे ४ वाजलेत आणि मी भयंकर थकलोय — भेटू पुढच्या पोस्टमध्ये.
+गोष्टी तोडून-मोडून प्रत्यक्ष कुबरनेटिझ शिकायला इतके पुरेसे आहे. काही प्रश्न असतील तर खाली टिप्पणी करा किंवा [मला ट्विट करा](https://x.com/intent/post?text=Hey+%40is_it_ayush%2C+I+had+a+question). रात्रीचे ४ वाजलेत आणि मी भयंकर थकलोय — भेटू पुढच्या पोस्टमध्ये.
